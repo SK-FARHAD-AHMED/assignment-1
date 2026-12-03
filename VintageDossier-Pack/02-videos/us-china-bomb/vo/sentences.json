@@ -1,152 +1,152 @@
 [
- {
-  "t0": 0.6,
-  "t1": 6.678,
-  "text": "October sixteenth, nineteen sixty-four. A blinding flash rises over the Lop Nur desert."
- },
- {
-  "t0": 7.128,
-  "t1": 10.253,
-  "text": "China has just exploded its first atomic bomb."
- },
- {
-  "t0": 10.703,
-  "t1": 14.348,
-  "text": "For years, America had studied how to destroy it first."
- },
- {
-  "t0": 14.798,
-  "t1": 19.808,
-  "text": "So why did Washington never strike? To understand, we have to go back."
- },
- {
-  "t0": 20.808,
-  "t1": 26.029,
-  "text": "In June nineteen fifty-nine, Moscow broke its promise to give China a sample bomb."
- },
- {
-  "t0": 26.479,
-  "t1": 30.399,
-  "text": "A year later, Soviet advisers packed up and went home."
- },
- {
-  "t0": 30.849,
-  "t1": 36.04,
-  "text": "Mao's scientists named their project five ninety-six, after the month of betrayal."
- },
- {
-  "t0": 36.49,
-  "t1": 40.041,
-  "text": "In Washington, President John F Kennedy saw a nightmare."
- },
- {
-  "t0": 40.491,
-  "t1": 44.024,
-  "text": "A communist China with the bomb could shake every ally in Asia."
- },
- {
-  "t0": 44.474,
-  "t1": 49.242,
-  "text": "U two spy planes photographed the secret plants at Lanzhou and Lop Nur."
- },
- {
-  "t0": 49.692,
-  "t1": 54.847,
-  "text": "On April twenty-ninth, nineteen sixty-three, the Joint Chiefs delivered a study."
- },
- {
-  "t0": 55.297,
-  "t1": 59.934,
-  "text": "China's atomic sites could be destroyed by conventional or nuclear air attack."
- },
- {
-  "t0": 60.384,
-  "t1": 65.397,
-  "text": "That July, Kennedy's envoy Averell Harriman flew to Moscow for test ban talks."
- },
- {
-  "t0": 65.847,
-  "t1": 70.827,
-  "text": "His secret instructions: sound out Khrushchev about stopping China's bomb."
- },
- {
-  "t0": 71.277,
-  "t1": 72.945,
-  "text": "Khrushchev showed no interest."
- },
- {
-  "t0": 73.395,
-  "t1": 78.447,
-  "text": "Back home, adviser McGeorge Bundy even weighed raids by commandos from Taiwan."
- },
- {
-  "t0": 78.897,
-  "t1": 81.994,
-  "text": "In November, Kennedy was assassinated in Dallas."
- },
- {
-  "t0": 82.994,
-  "t1": 85.217,
-  "text": "The question passed to Lyndon Johnson."
- },
- {
-  "t0": 85.667,
-  "t1": 88.496,
-  "text": "A State Department study gave a cold answer."
- },
- {
-  "t0": 88.946,
-  "t1": 92.708,
-  "text": "A strike would delay China's bomb by only four or five years."
- },
- {
-  "t0": 93.158,
-  "t1": 96.01,
-  "text": "And it could drag America into another war in Asia."
- },
- {
-  "t0": 96.46,
-  "t1": 102.339,
-  "text": "On September fifteenth, nineteen sixty-four, Johnson's top advisers met in secret."
- },
- {
-  "t0": 102.789,
-  "t1": 106.394,
-  "text": "Rusk, McNamara, Bundy and the C I A's McCone agreed."
- },
- {
-  "t0": 106.844,
-  "t1": 108.696,
-  "text": "No unprovoked American attack."
- },
- {
-  "t0": 109.146,
-  "t1": 110.903,
-  "text": "They would rather let China test."
- },
- {
-  "t0": 111.353,
-  "t1": 115.472,
-  "text": "Two days before the blast, Khrushchev was thrown out of power in Moscow."
- },
- {
-  "t0": 115.922,
-  "t1": 120.603,
-  "text": "Five years later, a Soviet diplomat asked Washington a quiet question."
- },
- {
-  "t0": 121.053,
-  "t1": 124.949,
-  "text": "What would America do if Moscow destroyed China's nuclear sites?"
- },
- {
-  "t0": 125.399,
-  "t1": 128.046,
-  "text": "Washington had already reached its own answer."
- },
- {
-  "t0": 128.746,
-  "t1": 133.024,
-  "text": "You can bomb a factory. You cannot bomb what a nation already knows."
- }
+{
+"t0": 0.5,
+"t1": 7.16,
+"text": "October sixteenth, nineteen sixty-four. A blinding flash rises over the Lop Nur desert."
+},
+{
+"t0": 7.4,
+"t1": 10.44,
+"text": "China has just exploded its first atomic bomb."
+},
+{
+"t0": 10.76,
+"t1": 14.32,
+"text": "For years, America had studied how to destroy it first."
+},
+{
+"t0": 14.62,
+"t1": 19.17,
+"text": "So why did Washington never strike? To understand, we have to go back."
+},
+{
+"t0": 19.75,
+"t1": 25.37,
+"text": "In June nineteen fifty-nine, Moscow broke its promise to give China a sample bomb."
+},
+{
+"t0": 25.68,
+"t1": 29.0,
+"text": "A year later, Soviet advisers packed up and went home."
+},
+{
+"t0": 29.3,
+"t1": 34.37,
+"text": "Mao's scientists named their project five ninety-six, after the month of betrayal."
+},
+{
+"t0": 34.7,
+"t1": 37.95,
+"text": "In Washington, President John F Kennedy saw a nightmare."
+},
+{
+"t0": 38.27,
+"t1": 42.12,
+"text": "A communist China with the bomb could shake every ally in Asia."
+},
+{
+"t0": 42.46,
+"t1": 46.9,
+"text": "U two spy planes photographed the secret plants at Lanzhou and Lop Nur."
+},
+{
+"t0": 47.22,
+"t1": 51.85,
+"text": "On April twenty-ninth, nineteen sixty-three, the Joint Chiefs delivered a study."
+},
+{
+"t0": 52.15,
+"t1": 56.47,
+"text": "China's atomic sites could be destroyed by conventional or nuclear air attack."
+},
+{
+"t0": 56.8,
+"t1": 61.88,
+"text": "That July, Kennedy's envoy Averell Harriman flew to Moscow for test ban talks."
+},
+{
+"t0": 62.22,
+"t1": 66.36,
+"text": "His secret instructions: sound out Khrushchev about stopping China's bomb."
+},
+{
+"t0": 66.65,
+"t1": 68.17,
+"text": "Khrushchev showed no interest."
+},
+{
+"t0": 68.52,
+"t1": 73.26,
+"text": "Back home, adviser McGeorge Bundy even weighed raids by commandos from Taiwan."
+},
+{
+"t0": 73.63,
+"t1": 76.2,
+"text": "In November, Kennedy was assassinated in Dallas."
+},
+{
+"t0": 76.85,
+"t1": 78.99,
+"text": "The question passed to Lyndon Johnson."
+},
+{
+"t0": 79.32,
+"t1": 81.55,
+"text": "A State Department study gave a cold answer."
+},
+{
+"t0": 81.88,
+"t1": 85.15,
+"text": "A strike would delay China's bomb by only four or five years."
+},
+{
+"t0": 85.46,
+"t1": 88.15,
+"text": "And it could drag America into another war in Asia."
+},
+{
+"t0": 88.53,
+"t1": 93.23,
+"text": "On September fifteenth, nineteen sixty-four, Johnson's top advisers met in secret."
+},
+{
+"t0": 93.55,
+"t1": 97.12,
+"text": "Rusk, McNamara, Bundy and the C I A's McCone agreed."
+},
+{
+"t0": 97.43,
+"t1": 99.16,
+"text": "No unprovoked American attack."
+},
+{
+"t0": 99.49,
+"t1": 101.01,
+"text": "They would rather let China test."
+},
+{
+"t0": 101.35,
+"t1": 104.89,
+"text": "Two days before the blast, Khrushchev was thrown out of power in Moscow."
+},
+{
+"t0": 105.26,
+"t1": 109.02,
+"text": "Five years later, a Soviet diplomat asked Washington a quiet question."
+},
+{
+"t0": 109.36,
+"t1": 112.64,
+"text": "What would America do if Moscow destroyed China's nuclear sites?"
+},
+{
+"t0": 112.97,
+"t1": 115.03,
+"text": "Washington had already reached its own answer."
+},
+{
+"t0": 115.37,
+"t1": 118.92,
+"text": "You can bomb a factory. You cannot bomb what a nation already knows."
+}
 ]

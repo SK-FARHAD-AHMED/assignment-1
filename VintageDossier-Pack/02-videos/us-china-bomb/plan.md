@@ -1,5 +1,5 @@
 # Plan: us-china-bomb (built)
-Voice: robot narration (eSpeak NG, en-us+m3, 150 wpm), one clip per sentence; sentence times are exact, word times estimated
+Voice: Gemini TTS "Charon" (flash preview), trimmed + pocketsphinx-aligned (+0.5 s lead-in). Robot version in vo/robot/.
 (pocketsphinx could not align the synthetic voice). No viewer photos: people are typed personnel-file index cards; documents are typed live.
 World (one desk, 9000x4200): date card (960,540) -> 1960 map sheet at (2400,200) s0.6 -> chapter 1 cards below the map
 (596 card, Kennedy, JCS study, Harriman, telegram, Khrushchev, Bundy) -> chapter 2 to the right (Johnson, Policy Planning doc,

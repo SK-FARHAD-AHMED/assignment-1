@@ -89,7 +89,7 @@ at("V_memo", W(22, "September") + 0.1, "drop"); fx(W(22, "September") + 0.05, "p
 ty("V_head", W(22, "advisers"), "MEMORANDUM FOR THE RECORD", 26)
 for k, w, txt in [("W_r", "Rusk", "RUSK: STATE"), ("W_m", "McNamara", "McNAMARA: DEFENSE"), ("W_b", "Bundy", "BUNDY: WHITE HOUSE"), ("W_c", "McCone", "McCONE: CIA")]:
     ty(k, W(23, w), txt, 26)
-ty("X_quote", T0(24), "\"WE ARE NOT IN FAVOR OF UNPROVOKED\nUNILATERAL U.S. MILITARY ACTION\nAGAINST CHINESE NUCLEAR\nINSTALLATIONS AT THIS TIME.\"", 44)
+ty("X_quote", T0(24), "\"WE ARE NOT IN FAVOR OF UNPROVOKED\nUNILATERAL U.S. MILITARY ACTION\nAGAINST CHINESE NUCLEAR\nINSTALLATIONS AT THIS TIME.\"", 56)
 at("X_stamp", W(24, "attack")); fx(W(24, "attack"), "stamp", -10)
 ty("Y_quote", W(25, "would"), "\"WE WOULD PREFER TO HAVE A\nCHINESE TEST TAKE PLACE...\"", 36)
 at("Y_circle", W(25, "test"), "draw", 0.5); fx(W(25, "test"), "pen", -15)
