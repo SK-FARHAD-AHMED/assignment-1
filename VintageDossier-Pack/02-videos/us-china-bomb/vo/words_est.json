@@ -1,0 +1,1522 @@
+[
+{
+"word": "October",
+"start": 0.6,
+"end": 1.044
+},
+{
+"word": "sixteenth",
+"start": 1.123,
+"end": 1.845
+},
+{
+"word": "nineteen",
+"start": 1.972,
+"end": 2.472
+},
+{
+"word": "sixty-four",
+"start": 2.561,
+"end": 3.283
+},
+{
+"word": "A",
+"start": 3.41,
+"end": 3.521
+},
+{
+"word": "blinding",
+"start": 3.541,
+"end": 4.041
+},
+{
+"word": "flash",
+"start": 4.129,
+"end": 4.462
+},
+{
+"word": "rises",
+"start": 4.521,
+"end": 4.854
+},
+{
+"word": "over",
+"start": 4.913,
+"end": 5.191
+},
+{
+"word": "the",
+"start": 5.24,
+"end": 5.462
+},
+{
+"word": "Lop",
+"start": 5.501,
+"end": 5.724
+},
+{
+"word": "Nur",
+"start": 5.763,
+"end": 5.985
+},
+{
+"word": "desert",
+"start": 6.024,
+"end": 6.58
+},
+{
+"word": "China",
+"start": 7.128,
+"end": 7.453
+},
+{
+"word": "has",
+"start": 7.51,
+"end": 7.727
+},
+{
+"word": "just",
+"start": 7.765,
+"end": 8.037
+},
+{
+"word": "exploded",
+"start": 8.084,
+"end": 8.572
+},
+{
+"word": "its",
+"start": 8.658,
+"end": 8.875
+},
+{
+"word": "first",
+"start": 8.914,
+"end": 9.239
+},
+{
+"word": "atomic",
+"start": 9.296,
+"end": 9.676
+},
+{
+"word": "bomb",
+"start": 9.743,
+"end": 10.176
+},
+{
+"word": "For",
+"start": 10.703,
+"end": 10.909
+},
+{
+"word": "years",
+"start": 10.946,
+"end": 11.411
+},
+{
+"word": "America",
+"start": 11.493,
+"end": 11.906
+},
+{
+"word": "had",
+"start": 11.979,
+"end": 12.185
+},
+{
+"word": "studied",
+"start": 12.222,
+"end": 12.635
+},
+{
+"word": "how",
+"start": 12.708,
+"end": 12.914
+},
+{
+"word": "to",
+"start": 12.951,
+"end": 13.105
+},
+{
+"word": "destroy",
+"start": 13.133,
+"end": 13.546
+},
+{
+"word": "it",
+"start": 13.619,
+"end": 13.774
+},
+{
+"word": "first",
+"start": 13.801,
+"end": 14.266
+},
+{
+"word": "So",
+"start": 14.798,
+"end": 14.964
+},
+{
+"word": "why",
+"start": 14.993,
+"end": 15.214
+},
+{
+"word": "did",
+"start": 15.253,
+"end": 15.474
+},
+{
+"word": "Washington",
+"start": 15.513,
+"end": 16.122
+},
+{
+"word": "never",
+"start": 16.229,
+"end": 16.561
+},
+{
+"word": "strike",
+"start": 16.62,
+"end": 17.173
+},
+{
+"word": "To",
+"start": 17.27,
+"end": 17.436
+},
+{
+"word": "understand",
+"start": 17.465,
+"end": 18.24
+},
+{
+"word": "we",
+"start": 18.376,
+"end": 18.542
+},
+{
+"word": "have",
+"start": 18.571,
+"end": 18.848
+},
+{
+"word": "to",
+"start": 18.897,
+"end": 19.063
+},
+{
+"word": "go",
+"start": 19.092,
+"end": 19.258
+},
+{
+"word": "back",
+"start": 19.287,
+"end": 19.729
+},
+{
+"word": "In",
+"start": 20.808,
+"end": 20.962
+},
+{
+"word": "June",
+"start": 20.99,
+"end": 21.248
+},
+{
+"word": "nineteen",
+"start": 21.293,
+"end": 21.758
+},
+{
+"word": "fifty-nine",
+"start": 21.84,
+"end": 22.51
+},
+{
+"word": "Moscow",
+"start": 22.629,
+"end": 22.99
+},
+{
+"word": "broke",
+"start": 23.054,
+"end": 23.363
+},
+{
+"word": "its",
+"start": 23.418,
+"end": 23.624
+},
+{
+"word": "promise",
+"start": 23.661,
+"end": 24.074
+},
+{
+"word": "to",
+"start": 24.147,
+"end": 24.301
+},
+{
+"word": "give",
+"start": 24.329,
+"end": 24.587
+},
+{
+"word": "China",
+"start": 24.632,
+"end": 24.942
+},
+{
+"word": "a",
+"start": 24.996,
+"end": 25.1
+},
+{
+"word": "sample",
+"start": 25.118,
+"end": 25.479
+},
+{
+"word": "bomb",
+"start": 25.543,
+"end": 25.956
+},
+{
+"word": "A",
+"start": 26.479,
+"end": 26.591
+},
+{
+"word": "year",
+"start": 26.611,
+"end": 26.894
+},
+{
+"word": "later",
+"start": 26.944,
+"end": 27.452
+},
+{
+"word": "Soviet",
+"start": 27.542,
+"end": 27.937
+},
+{
+"word": "advisers",
+"start": 28.007,
+"end": 28.515
+},
+{
+"word": "packed",
+"start": 28.605,
+"end": 29.0
+},
+{
+"word": "up",
+"start": 29.07,
+"end": 29.239
+},
+{
+"word": "and",
+"start": 29.269,
+"end": 29.495
+},
+{
+"word": "went",
+"start": 29.535,
+"end": 29.817
+},
+{
+"word": "home",
+"start": 29.867,
+"end": 30.319
+},
+{
+"word": "Mao's",
+"start": 30.849,
+"end": 31.108
+},
+{
+"word": "scientists",
+"start": 31.154,
+"end": 31.725
+},
+{
+"word": "named",
+"start": 31.826,
+"end": 32.137
+},
+{
+"word": "their",
+"start": 32.192,
+"end": 32.504
+},
+{
+"word": "project",
+"start": 32.559,
+"end": 32.974
+},
+{
+"word": "five",
+"start": 33.047,
+"end": 33.307
+},
+{
+"word": "ninety-six",
+"start": 33.353,
+"end": 34.027
+},
+{
+"word": "after",
+"start": 34.146,
+"end": 34.458
+},
+{
+"word": "the",
+"start": 34.513,
+"end": 34.72
+},
+{
+"word": "month",
+"start": 34.757,
+"end": 35.069
+},
+{
+"word": "of",
+"start": 35.124,
+"end": 35.279
+},
+{
+"word": "betrayal",
+"start": 35.307,
+"end": 35.93
+},
+{
+"word": "In",
+"start": 36.49,
+"end": 36.638
+},
+{
+"word": "Washington",
+"start": 36.664,
+"end": 37.357
+},
+{
+"word": "President",
+"start": 37.479,
+"end": 37.974
+},
+{
+"word": "John",
+"start": 38.061,
+"end": 38.309
+},
+{
+"word": "F",
+"start": 38.352,
+"end": 38.451
+},
+{
+"word": "Kennedy",
+"start": 38.469,
+"end": 38.865
+},
+{
+"word": "saw",
+"start": 38.935,
+"end": 39.133
+},
+{
+"word": "a",
+"start": 39.167,
+"end": 39.266
+},
+{
+"word": "nightmare",
+"start": 39.284,
+"end": 39.927
+},
+{
+"word": "A",
+"start": 40.491,
+"end": 40.582
+},
+{
+"word": "communist",
+"start": 40.598,
+"end": 41.053
+},
+{
+"word": "China",
+"start": 41.133,
+"end": 41.406
+},
+{
+"word": "with",
+"start": 41.454,
+"end": 41.682
+},
+{
+"word": "the",
+"start": 41.722,
+"end": 41.904
+},
+{
+"word": "bomb",
+"start": 41.936,
+"end": 42.164
+},
+{
+"word": "could",
+"start": 42.204,
+"end": 42.477
+},
+{
+"word": "shake",
+"start": 42.525,
+"end": 42.798
+},
+{
+"word": "every",
+"start": 42.846,
+"end": 43.12
+},
+{
+"word": "ally",
+"start": 43.168,
+"end": 43.395
+},
+{
+"word": "in",
+"start": 43.435,
+"end": 43.572
+},
+{
+"word": "Asia",
+"start": 43.596,
+"end": 43.96
+},
+{
+"word": "U",
+"start": 44.474,
+"end": 44.584
+},
+{
+"word": "two",
+"start": 44.603,
+"end": 44.822
+},
+{
+"word": "spy",
+"start": 44.861,
+"end": 45.08
+},
+{
+"word": "planes",
+"start": 45.119,
+"end": 45.502
+},
+{
+"word": "photographed",
+"start": 45.57,
+"end": 46.282
+},
+{
+"word": "the",
+"start": 46.407,
+"end": 46.626
+},
+{
+"word": "secret",
+"start": 46.665,
+"end": 47.048
+},
+{
+"word": "plants",
+"start": 47.116,
+"end": 47.499
+},
+{
+"word": "at",
+"start": 47.567,
+"end": 47.731
+},
+{
+"word": "Lanzhou",
+"start": 47.76,
+"end": 48.198
+},
+{
+"word": "and",
+"start": 48.275,
+"end": 48.495
+},
+{
+"word": "Lop",
+"start": 48.533,
+"end": 48.752
+},
+{
+"word": "Nur",
+"start": 48.791,
+"end": 49.174
+},
+{
+"word": "On",
+"start": 49.692,
+"end": 49.847
+},
+{
+"word": "April",
+"start": 49.874,
+"end": 50.183
+},
+{
+"word": "twenty-ninth",
+"start": 50.238,
+"end": 51.011
+},
+{
+"word": "nineteen",
+"start": 51.147,
+"end": 51.611
+},
+{
+"word": "sixty-three",
+"start": 51.693,
+"end": 52.415
+},
+{
+"word": "the",
+"start": 52.542,
+"end": 52.749
+},
+{
+"word": "Joint",
+"start": 52.785,
+"end": 53.094
+},
+{
+"word": "Chiefs",
+"start": 53.149,
+"end": 53.51
+},
+{
+"word": "delivered",
+"start": 53.573,
+"end": 54.089
+},
+{
+"word": "a",
+"start": 54.18,
+"end": 54.283
+},
+{
+"word": "study",
+"start": 54.301,
+"end": 54.765
+},
+{
+"word": "China's",
+"start": 55.297,
+"end": 55.642
+},
+{
+"word": "atomic",
+"start": 55.703,
+"end": 56.048
+},
+{
+"word": "sites",
+"start": 56.109,
+"end": 56.404
+},
+{
+"word": "could",
+"start": 56.456,
+"end": 56.752
+},
+{
+"word": "be",
+"start": 56.804,
+"end": 56.952
+},
+{
+"word": "destroyed",
+"start": 56.978,
+"end": 57.471
+},
+{
+"word": "by",
+"start": 57.558,
+"end": 57.705
+},
+{
+"word": "conventional",
+"start": 57.731,
+"end": 58.372
+},
+{
+"word": "or",
+"start": 58.485,
+"end": 58.633
+},
+{
+"word": "nuclear",
+"start": 58.659,
+"end": 59.053
+},
+{
+"word": "air",
+"start": 59.122,
+"end": 59.32
+},
+{
+"word": "attack",
+"start": 59.354,
+"end": 59.847
+},
+{
+"word": "That",
+"start": 60.384,
+"end": 60.644
+},
+{
+"word": "July",
+"start": 60.69,
+"end": 61.105
+},
+{
+"word": "Kennedy's",
+"start": 61.179,
+"end": 61.646
+},
+{
+"word": "envoy",
+"start": 61.729,
+"end": 62.041
+},
+{
+"word": "Averell",
+"start": 62.096,
+"end": 62.511
+},
+{
+"word": "Harriman",
+"start": 62.585,
+"end": 63.052
+},
+{
+"word": "flew",
+"start": 63.135,
+"end": 63.395
+},
+{
+"word": "to",
+"start": 63.441,
+"end": 63.597
+},
+{
+"word": "Moscow",
+"start": 63.624,
+"end": 63.988
+},
+{
+"word": "for",
+"start": 64.052,
+"end": 64.26
+},
+{
+"word": "test",
+"start": 64.297,
+"end": 64.556
+},
+{
+"word": "ban",
+"start": 64.602,
+"end": 64.81
+},
+{
+"word": "talks",
+"start": 64.847,
+"end": 65.314
+},
+{
+"word": "His",
+"start": 65.847,
+"end": 66.064
+},
+{
+"word": "secret",
+"start": 66.102,
+"end": 66.482
+},
+{
+"word": "instructions",
+"start": 66.549,
+"end": 67.417
+},
+{
+"word": "sound",
+"start": 67.571,
+"end": 67.896
+},
+{
+"word": "out",
+"start": 67.954,
+"end": 68.171
+},
+{
+"word": "Khrushchev",
+"start": 68.209,
+"end": 68.806
+},
+{
+"word": "about",
+"start": 68.911,
+"end": 69.237
+},
+{
+"word": "stopping",
+"start": 69.294,
+"end": 69.783
+},
+{
+"word": "China's",
+"start": 69.869,
+"end": 70.249
+},
+{
+"word": "bomb",
+"start": 70.316,
+"end": 70.75
+},
+{
+"word": "Khrushchev",
+"start": 71.277,
+"end": 71.749
+},
+{
+"word": "showed",
+"start": 71.833,
+"end": 72.133
+},
+{
+"word": "no",
+"start": 72.187,
+"end": 72.315
+},
+{
+"word": "interest",
+"start": 72.338,
+"end": 72.854
+},
+{
+"word": "Back",
+"start": 73.395,
+"end": 73.653
+},
+{
+"word": "home",
+"start": 73.699,
+"end": 74.113
+},
+{
+"word": "adviser",
+"start": 74.186,
+"end": 74.6
+},
+{
+"word": "McGeorge",
+"start": 74.673,
+"end": 75.139
+},
+{
+"word": "Bundy",
+"start": 75.221,
+"end": 75.531
+},
+{
+"word": "even",
+"start": 75.586,
+"end": 75.845
+},
+{
+"word": "weighed",
+"start": 75.89,
+"end": 76.304
+},
+{
+"word": "raids",
+"start": 76.377,
+"end": 76.688
+},
+{
+"word": "by",
+"start": 76.742,
+"end": 76.898
+},
+{
+"word": "commandos",
+"start": 76.925,
+"end": 77.442
+},
+{
+"word": "from",
+"start": 77.534,
+"end": 77.792
+},
+{
+"word": "Taiwan",
+"start": 77.838,
+"end": 78.355
+},
+{
+"word": "In",
+"start": 78.897,
+"end": 79.046
+},
+{
+"word": "November",
+"start": 79.072,
+"end": 79.668
+},
+{
+"word": "Kennedy",
+"start": 79.773,
+"end": 80.171
+},
+{
+"word": "was",
+"start": 80.241,
+"end": 80.44
+},
+{
+"word": "assassinated",
+"start": 80.475,
+"end": 81.121
+},
+{
+"word": "in",
+"start": 81.235,
+"end": 81.384
+},
+{
+"word": "Dallas",
+"start": 81.41,
+"end": 81.907
+},
+{
+"word": "The",
+"start": 82.994,
+"end": 83.179
+},
+{
+"word": "question",
+"start": 83.211,
+"end": 83.626
+},
+{
+"word": "passed",
+"start": 83.699,
+"end": 84.022
+},
+{
+"word": "to",
+"start": 84.078,
+"end": 84.217
+},
+{
+"word": "Lyndon",
+"start": 84.241,
+"end": 84.564
+},
+{
+"word": "Johnson",
+"start": 84.62,
+"end": 85.127
+},
+{
+"word": "A",
+"start": 85.667,
+"end": 85.769
+},
+{
+"word": "State",
+"start": 85.787,
+"end": 86.094
+},
+{
+"word": "Department",
+"start": 86.148,
+"end": 86.711
+},
+{
+"word": "study",
+"start": 86.81,
+"end": 87.117
+},
+{
+"word": "gave",
+"start": 87.172,
+"end": 87.427
+},
+{
+"word": "a",
+"start": 87.473,
+"end": 87.575
+},
+{
+"word": "cold",
+"start": 87.593,
+"end": 87.849
+},
+{
+"word": "answer",
+"start": 87.894,
+"end": 88.406
+},
+{
+"word": "A",
+"start": 88.946,
+"end": 89.047
+},
+{
+"word": "strike",
+"start": 89.065,
+"end": 89.421
+},
+{
+"word": "would",
+"start": 89.483,
+"end": 89.788
+},
+{
+"word": "delay",
+"start": 89.842,
+"end": 90.146
+},
+{
+"word": "China's",
+"start": 90.2,
+"end": 90.555
+},
+{
+"word": "bomb",
+"start": 90.618,
+"end": 90.872
+},
+{
+"word": "by",
+"start": 90.917,
+"end": 91.069
+},
+{
+"word": "only",
+"start": 91.096,
+"end": 91.35
+},
+{
+"word": "four",
+"start": 91.394,
+"end": 91.648
+},
+{
+"word": "or",
+"start": 91.693,
+"end": 91.845
+},
+{
+"word": "five",
+"start": 91.872,
+"end": 92.126
+},
+{
+"word": "years",
+"start": 92.171,
+"end": 92.627
+},
+{
+"word": "And",
+"start": 93.158,
+"end": 93.338
+},
+{
+"word": "it",
+"start": 93.369,
+"end": 93.504
+},
+{
+"word": "could",
+"start": 93.528,
+"end": 93.797
+},
+{
+"word": "drag",
+"start": 93.845,
+"end": 94.069
+},
+{
+"word": "America",
+"start": 94.109,
+"end": 94.468
+},
+{
+"word": "into",
+"start": 94.531,
+"end": 94.756
+},
+{
+"word": "another",
+"start": 94.795,
+"end": 95.154
+},
+{
+"word": "war",
+"start": 95.218,
+"end": 95.397
+},
+{
+"word": "in",
+"start": 95.429,
+"end": 95.564
+},
+{
+"word": "Asia",
+"start": 95.587,
+"end": 95.947
+},
+{
+"word": "On",
+"start": 96.46,
+"end": 96.632
+},
+{
+"word": "September",
+"start": 96.663,
+"end": 97.237
+},
+{
+"word": "fifteenth",
+"start": 97.338,
+"end": 98.085
+},
+{
+"word": "nineteen",
+"start": 98.217,
+"end": 98.734
+},
+{
+"word": "sixty-four",
+"start": 98.825,
+"end": 99.572
+},
+{
+"word": "Johnson's",
+"start": 99.704,
+"end": 100.221
+},
+{
+"word": "top",
+"start": 100.312,
+"end": 100.542
+},
+{
+"word": "advisers",
+"start": 100.582,
+"end": 101.099
+},
+{
+"word": "met",
+"start": 101.191,
+"end": 101.42
+},
+{
+"word": "in",
+"start": 101.461,
+"end": 101.633
+},
+{
+"word": "secret",
+"start": 101.664,
+"end": 102.238
+},
+{
+"word": "Rusk",
+"start": 102.789,
+"end": 103.212
+},
+{
+"word": "McNamara",
+"start": 103.287,
+"end": 103.921
+},
+{
+"word": "Bundy",
+"start": 104.033,
+"end": 104.35
+},
+{
+"word": "and",
+"start": 104.405,
+"end": 104.617
+},
+{
+"word": "the",
+"start": 104.654,
+"end": 104.865
+},
+{
+"word": "C",
+"start": 104.903,
+"end": 105.008
+},
+{
+"word": "I",
+"start": 105.027,
+"end": 105.133
+},
+{
+"word": "A's",
+"start": 105.151,
+"end": 105.31
+},
+{
+"word": "McCone",
+"start": 105.338,
+"end": 105.708
+},
+{
+"word": "agreed",
+"start": 105.773,
+"end": 106.301
+},
+{
+"word": "No",
+"start": 106.844,
+"end": 106.987
+},
+{
+"word": "unprovoked",
+"start": 107.013,
+"end": 107.537
+},
+{
+"word": "American",
+"start": 107.63,
+"end": 108.059
+},
+{
+"word": "attack",
+"start": 108.135,
+"end": 108.612
+},
+{
+"word": "They",
+"start": 109.146,
+"end": 109.353
+},
+{
+"word": "would",
+"start": 109.39,
+"end": 109.639
+},
+{
+"word": "rather",
+"start": 109.683,
+"end": 109.973
+},
+{
+"word": "let",
+"start": 110.024,
+"end": 110.19
+},
+{
+"word": "China",
+"start": 110.22,
+"end": 110.468
+},
+{
+"word": "test",
+"start": 110.512,
+"end": 110.844
+},
+{
+"word": "Two",
+"start": 111.353,
+"end": 111.535
+},
+{
+"word": "days",
+"start": 111.567,
+"end": 111.794
+},
+{
+"word": "before",
+"start": 111.834,
+"end": 112.153
+},
+{
+"word": "the",
+"start": 112.209,
+"end": 112.391
+},
+{
+"word": "blast",
+"start": 112.423,
+"end": 112.832
+},
+{
+"word": "Khrushchev",
+"start": 112.904,
+"end": 113.404
+},
+{
+"word": "was",
+"start": 113.493,
+"end": 113.675
+},
+{
+"word": "thrown",
+"start": 113.707,
+"end": 114.025
+},
+{
+"word": "out",
+"start": 114.081,
+"end": 114.263
+},
+{
+"word": "of",
+"start": 114.295,
+"end": 114.432
+},
+{
+"word": "power",
+"start": 114.456,
+"end": 114.728
+},
+{
+"word": "in",
+"start": 114.777,
+"end": 114.913
+},
+{
+"word": "Moscow",
+"start": 114.937,
+"end": 115.392
+},
+{
+"word": "Five",
+"start": 115.922,
+"end": 116.187
+},
+{
+"word": "years",
+"start": 116.234,
+"end": 116.552
+},
+{
+"word": "later",
+"start": 116.609,
+"end": 117.086
+},
+{
+"word": "a",
+"start": 117.17,
+"end": 117.276
+},
+{
+"word": "Soviet",
+"start": 117.295,
+"end": 117.666
+},
+{
+"word": "diplomat",
+"start": 117.732,
+"end": 118.209
+},
+{
+"word": "asked",
+"start": 118.294,
+"end": 118.612
+},
+{
+"word": "Washington",
+"start": 118.668,
+"end": 119.252
+},
+{
+"word": "a",
+"start": 119.355,
+"end": 119.461
+},
+{
+"word": "quiet",
+"start": 119.48,
+"end": 119.798
+},
+{
+"word": "question",
+"start": 119.854,
+"end": 120.491
+},
+{
+"word": "What",
+"start": 121.053,
+"end": 121.304
+},
+{
+"word": "would",
+"start": 121.348,
+"end": 121.649
+},
+{
+"word": "America",
+"start": 121.702,
+"end": 122.104
+},
+{
+"word": "do",
+"start": 122.175,
+"end": 122.325
+},
+{
+"word": "if",
+"start": 122.352,
+"end": 122.502
+},
+{
+"word": "Moscow",
+"start": 122.529,
+"end": 122.88
+},
+{
+"word": "destroyed",
+"start": 122.942,
+"end": 123.444
+},
+{
+"word": "China's",
+"start": 123.533,
+"end": 123.884
+},
+{
+"word": "nuclear",
+"start": 123.946,
+"end": 124.347
+},
+{
+"word": "sites",
+"start": 124.418,
+"end": 124.87
+},
+{
+"word": "Washington",
+"start": 125.399,
+"end": 125.904
+},
+{
+"word": "had",
+"start": 125.993,
+"end": 126.177
+},
+{
+"word": "already",
+"start": 126.209,
+"end": 126.577
+},
+{
+"word": "reached",
+"start": 126.642,
+"end": 127.009
+},
+{
+"word": "its",
+"start": 127.074,
+"end": 127.257
+},
+{
+"word": "own",
+"start": 127.29,
+"end": 127.473
+},
+{
+"word": "answer",
+"start": 127.506,
+"end": 127.965
+},
+{
+"word": "You",
+"start": 128.746,
+"end": 128.945
+},
+{
+"word": "can",
+"start": 128.98,
+"end": 129.179
+},
+{
+"word": "bomb",
+"start": 129.215,
+"end": 129.464
+},
+{
+"word": "a",
+"start": 129.508,
+"end": 129.607
+},
+{
+"word": "factory",
+"start": 129.625,
+"end": 130.173
+},
+{
+"word": "You",
+"start": 130.27,
+"end": 130.469
+},
+{
+"word": "cannot",
+"start": 130.504,
+"end": 130.853
+},
+{
+"word": "bomb",
+"start": 130.914,
+"end": 131.163
+},
+{
+"word": "what",
+"start": 131.207,
+"end": 131.456
+},
+{
+"word": "a",
+"start": 131.5,
+"end": 131.6
+},
+{
+"word": "nation",
+"start": 131.618,
+"end": 131.966
+},
+{
+"word": "already",
+"start": 132.028,
+"end": 132.426
+},
+{
+"word": "knows",
+"start": 132.497,
+"end": 132.945
+}
+]

@@ -1,5 +1,6 @@
 # STATUS: us-china-bomb
 Title: When America Planned to Destroy China's Atomic Bomb
-Stage: 5 (asset list) done, waiting for the viewer. Next: Stage 6 (collect material).
+Stage: 7 (build) rendering final. Next: deliver, then Stage 8 (revisions).
 Setup: done piece by piece (SETUP-OK). Render speed ~0.12 s/frame.
-Files: research.md, script.md, script_spoken.txt, assets.md
+Files: research.md, script.md, script_spoken.txt, assets.md, plan.md, build_timeline.py, make_papers.py, vo/
+Voice: robot narration (eSpeak NG); no viewer images (all graphics made). Desk seed 17.
