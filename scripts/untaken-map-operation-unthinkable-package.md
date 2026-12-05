@@ -73,6 +73,26 @@ operation unthinkable, churchill stalin 1945, churchill plan to attack soviet un
 
 "Operation Unthinkable" is not in the title. If search traffic is low after a few weeks, consider adding it.
 
+## Draft chapter titles (/yt-chapters)
+
+No timestamps yet. Run `/yt-chapters` on the recording's `.srt` or `.vtt` to place them. YouTube only shows chapters if the first is 00:00, there are at least three, and each is at least 10 seconds.
+
+1. The file Britain buried
+2. Why Churchill never trusted Stalin
+3. Poland: the question nobody solved
+4. May 1945: the iron curtain
+5. Churchill gives the order
+6. The plan: attack on 1 July
+7. The arithmetic of a new war
+8. "Fantastic", Brooke's verdict
+9. America's war with Japan
+10. Unthinkable in reverse
+11. The ballot box and the bomb
+12. What if it had happened?
+13. The Cold War that followed
+
+Thirteen is a lot for 25 minutes. Once timed, merge any chapter under about a minute into its neighbour (likely 8 into 7, and 10 into 9).
+
 ## Before publishing
 
 - Fill in the Sources line.
