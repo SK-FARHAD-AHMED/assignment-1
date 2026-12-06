@@ -1,1 +1,47 @@
-{}
+{
+ "veday_crowd": {
+  "credit": "Imperial War Museums",
+  "file": "archive/veday_crowd.jpg",
+  "kind": "photo"
+ },
+ "veday_crowd2": {
+  "credit": "Imperial War Museums",
+  "file": "archive/veday_crowd2.jpg",
+  "kind": "photo"
+ },
+ "yalta": {
+  "credit": "U.S. Government",
+  "file": "archive/yalta.jpg",
+  "kind": "photo"
+ },
+ "yalta2": {
+  "credit": "U.S. Government",
+  "file": "archive/yalta2.jpg",
+  "kind": "photo"
+ },
+ "archangel": {
+  "credit": "Wikimedia Commons",
+  "file": "archive/archangel.jpg",
+  "kind": "photo"
+ },
+ "pact_page": {
+  "credit": "German Federal Archives",
+  "file": "archive/pact_page.jpg",
+  "kind": "photo"
+ },
+ "poland39": {
+  "credit": "Imperial War Museums",
+  "file": "archive/poland39.jpg",
+  "kind": "photo"
+ },
+ "finland": {
+  "credit": "Imperial War Museums",
+  "file": "archive/finland.jpg",
+  "kind": "photo"
+ },
+ "barbarossa": {
+  "credit": "Wikimedia Commons",
+  "file": "archive/barbarossa.jpg",
+  "kind": "photo"
+ }
+}

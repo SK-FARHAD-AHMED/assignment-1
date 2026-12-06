@@ -158,7 +158,7 @@ export const ARCHIVE: Record<number, ArchiveSpec> = {
   2: { key: "yalta", caption: "Yalta, February 1945", pan: "out" },
   5: { key: "archangel", caption: "British troops in North Russia, 1919", until: 0.6, pan: "in" },
   7: { key: "pact_page", caption: "The Nazi–Soviet Pact, August 1939", pan: "in" },
-  8: { key: "poland39", caption: "German and Soviet officers in occupied Poland, 1939", until: 0.45, pan: "in" },
+  8: { key: "poland39", caption: "German troops tear down the Polish border barrier, September 1939", until: 0.45, pan: "in" },
   9: { key: "finland", caption: "The Winter War, Finland, 1940", until: 0.55, pan: "right" },
   10: { key: "barbarossa", caption: "Operation Barbarossa, 1941", until: 0.55, pan: "in" },
   13: { key: "pq17", caption: "Convoy PQ 17, Hvalfjord, Iceland, 1942", until: 0.5, pan: "right" },
