@@ -43,5 +43,15 @@
   "credit": "Wikimedia Commons",
   "file": "archive/barbarossa.jpg",
   "kind": "photo"
+ },
+ "stalingrad": {
+  "credit": "Wikimedia Commons",
+  "file": "archive/stalingrad.jpg",
+  "kind": "photo"
+ },
+ "pq17": {
+  "credit": "Wikimedia Commons",
+  "file": "archive/pq17.jpg",
+  "kind": "photo"
  }
 }

@@ -13,9 +13,13 @@ UA = {"User-Agent": "UntakenMapVideoBuilder/1.0 (documentary; public-domain arch
 API = "https://commons.wikimedia.org/w/api.php"
 
 
-def fetch(url, binary=False):
+class RateLimited(Exception):
+    pass
+
+
+def fetch(url, binary=False, attempts=8):
     req = urllib.request.Request(url, headers=UA)
-    for attempt in range(8):
+    for attempt in range(attempts):
         try:
             with urllib.request.urlopen(req, timeout=180) as r:
                 return r.read() if binary else json.load(r)
@@ -28,7 +32,7 @@ def fetch(url, binary=False):
         except urllib.error.URLError as e:
             print(f"  connection failed ({e.reason}); retrying in 30s", flush=True)
             time.sleep(30)
-    raise SystemExit(f"rate limited: {url}")
+    raise RateLimited(url)
 
 
 def main():
@@ -61,7 +65,11 @@ def main():
                     ii2 = next(iter(fetch(API + "?" + urllib.parse.urlencode(q2))["query"]["pages"].values()))["imageinfo"][0]
                     url = ii2.get("thumburl") or url
             ext = os.path.splitext(urllib.parse.urlparse(url).path)[1].lower() or ".jpg"
-            data = fetch(url, binary=True)
+            try:
+                # Unscaled originals carry a 10-minute Retry-After; try twice, then move on to the next file.
+                data = fetch(url, binary=True, attempts=8 if "/thumb/" in url else 2)
+            except RateLimited:
+                print(f"RATELIM {key}: skipped for now", flush=True); continue
         else:
             base = ii["url"].replace("/wikipedia/commons/", "/wikipedia/commons/transcoded/")
             name = os.path.basename(urllib.parse.urlparse(ii["url"]).path)
