@@ -14,6 +14,7 @@
   python run.py costs                                          spend this month + GoMotion credits
   python run.py cleanup                                        delete video files already uploaded
   python run.py youtube-login                                  one-time YouTube login (on your laptop)
+  python run.py check                                          test all keys and connections
 """
 from __future__ import annotations
 
@@ -105,6 +106,45 @@ def cmd_list(_):
         print(f"{p.slug:62} {stage}")
 
 
+def cmd_check(_):
+    """Test every connection. Never prints a full key - only the last 4 characters."""
+    import os
+    import stat
+    from pipeline.common import ROOT, SECRETS
+    from pipeline.llm import client
+
+    def mask(v):
+        return f"...{v[-4:]}" if v and len(v) > 8 else "(missing)"
+
+    ok = True
+    env = ROOT / ".env"
+    if not env.exists():
+        print("FAIL .env file not found"); return
+    if os.name != "nt" and env.stat().st_mode & (stat.S_IRWXG | stat.S_IRWXO):
+        print("WARN .env can be read by other users. Fix with:  chmod 600 .env")
+    print(f"Claude key   {mask(os.environ.get('ANTHROPIC_API_KEY'))}", end="  ")
+    import anthropic
+    if not os.environ.get("ANTHROPIC_API_KEY"):
+        ok = False; print("FAIL (ANTHROPIC_API_KEY is empty in .env)")
+    else:
+        try:
+            client().models.retrieve(config()["claude"]["model"])  # free call
+            print("OK")
+        except anthropic.AuthenticationError:
+            ok = False; print("FAIL (key rejected - re-copy it from console.anthropic.com)")
+        except Exception as e:
+            ok = False; print(f"FAIL ({type(e).__name__}: {e})"[:200])
+    if config()["engine"] == "gomotion":
+        print(f"GoMotion key {mask(os.environ.get('GOMOTION_API_KEY'))}", end="  ")
+        try:
+            print(f"OK - {gomotion.call('get_credits', retries=1)['available']} credits")
+        except (gomotion.GoMotionError, SystemExit) as e:
+            ok = False; print(f"FAIL ({e})")
+    tok = SECRETS / "token.json"
+    print(f"YouTube login {'OK' if tok.exists() else 'NOT YET (README-SERVER step 6)'}")
+    print("All good!" if ok else "Fix the FAIL lines above, then run check again.")
+
+
 def cmd_cleanup(_):
     """Delete big video files of videos already uploaded (frees server disk)."""
     import shutil
@@ -146,7 +186,7 @@ def main():
     s = sub.add_parser("reject"); s.add_argument("id", type=int)
     for name in ("write", "approve-script", "produce", "upload"):
         sub.add_parser(name).add_argument("slug")
-    for name in ("auto", "comments-draft", "comments-post", "list", "costs", "cleanup", "youtube-login"):
+    for name in ("auto", "comments-draft", "comments-post", "list", "costs", "cleanup", "youtube-login", "check"):
         sub.add_parser(name)
     a = ap.parse_args()
 
@@ -165,6 +205,7 @@ def main():
         "list": cmd_list,
         "costs": cmd_costs,
         "cleanup": cmd_cleanup,
+        "check": cmd_check,
         "youtube-login": lambda a: (youtube.service(), log("Logged in. secrets/token.json saved.")),
     }
     try:

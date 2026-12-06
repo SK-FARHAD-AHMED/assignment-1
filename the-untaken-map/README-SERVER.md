@@ -1,59 +1,123 @@
-# Server setup (from a Windows laptop)
+# Server setup (from a Windows laptop, no programming needed)
 
-**Why a cheap server is enough:** GoMotion renders the videos on its own computers. Your server only does the research and scripts (through Claude), orders the videos, makes thumbnails and uploads to YouTube. That needs very little power.
+Do one step at a time. Each step says what you should see when it worked.
 
-## What to buy
-**Hetzner Cloud → "Cost-Optimized" CX line, the 2 vCPU / 4 GB RAM / 40 GB disk size, Ubuntu 24.04.** Roughly €5–8/month; check the exact price on the order page, because Hetzner raised prices in 2026.
-- If Hetzner has no servers available, **DigitalOcean → Droplet → Basic → Regular, 2 GB / 1 CPU**, Ubuntu 24.04 (about $12/month) works the same way.
-- You do **not** need a GPU or a Windows server. Linux is cheaper and is what this program is built for.
-- Later, if you switch to the `local` engine (our own animated maps), resize to 4–8 CPUs. Resizing takes one click.
+**Security rules for the whole guide**
+- Your keys are only ever typed or pasted **into the server's own `.env` file**. Never into chat, email, screenshots, GitHub, or a document.
+- The `.env` file is locked so that only the server's admin can read it, and it is never uploaded to GitHub (`.gitignore` blocks it).
+- `python run.py check` only ever shows the **last 4 characters** of a key.
 
-## Step by step
+---
 
-**1. Create the server**
-Hetzner → Cloud → New project → Add server → choose a location near you → image **Ubuntu 24.04** → type **CX (2 vCPU, 4 GB)** → Create. You'll receive the **IP address** and **root password** by email (or set an SSH key if you know how).
+## Step 1: Create a login key for the server (on your laptop, 3 minutes)
+This works like a house key for your server, and is much safer than a password.
+1. Press the **Windows key**, type `Terminal`, and open **Terminal**.
+2. Type this and press Enter:
+   ```
+   ssh-keygen -t ed25519 -C "untaken-map-server"
+   ```
+3. It asks three questions. Press **Enter** for the file location. Then type a passphrase you'll remember (nothing appears while you type; that's normal) and press Enter, then type it again.
+4. Show the **public** half of the key, which is safe to share:
+   ```
+   type $env:USERPROFILE\.ssh\id_ed25519.pub
+   ```
+   Copy the whole line it prints (it starts with `ssh-ed25519`). You'll paste it into Hetzner in Step 2.
+   ⚠️ Never share the file **without** `.pub`. That one is your private key.
 
-**2. Install two free Windows tools**
-- **Windows Terminal** (already on Windows 11) for typing commands on the server.
-- **WinSCP** (winscp.net) for drag-and-drop files and opening scripts in Notepad.
+**It worked if:** you see a line starting with `ssh-ed25519 AAAA...`
 
-**3. Upload the program**
-Open WinSCP → New session → Host = your server IP, User = `root`, Password → Login. Drag the whole `the-untaken-map` folder into `/root/`.
+## Step 2: Buy the server (Hetzner, 5 minutes)
+1. Sign up at **hetzner.com/cloud** and verify your account.
+2. **Cloud Console → New project** → name it `untaken-map` → **Add Server**.
+3. Choose:
+   - **Location:** the closest to you
+   - **Image:** Ubuntu 24.04
+   - **Type:** Shared vCPU → **Cost-Optimized (CX)** with **2 vCPU / 4 GB RAM / 40 GB disk**. Check the price shown; it's around €5–8/month.
+   - **SSH keys:** **Add SSH key** → paste the `ssh-ed25519 ...` line from Step 1 → name it `my-laptop`.
+   - **Firewalls:** Create firewall → keep only the rule **SSH, port 22** → apply it to this server.
+   - **Name:** `untaken-map`
+4. Click **Create & Buy now**. After about 30 seconds you'll see your server's **IPv4 address** (for example `65.21.xx.xx`). Write it down.
 
-**4. Run the setup**
-In Windows Terminal:
+**It worked if:** the server shows a green "Running" dot and an IP address.
+
+## Step 3: Connect to the server (2 minutes)
+In Terminal on your laptop (replace with your IP):
 ```
-ssh root@YOUR_SERVER_IP
+ssh root@65.21.xx.xx
+```
+- The first time it asks "Are you sure you want to continue connecting?". Type `yes` and press Enter.
+- Type the passphrase from Step 1.
+
+**It worked if:** the prompt changes to something like `root@untaken-map:~#`. You are now typing on the server. Type `exit` any time to leave.
+
+## Step 4: Upload the program (5 minutes)
+1. Download **WinSCP** (winscp.net, free) and install it.
+2. **New Session** → File protocol **SFTP** → Host name = your IP → User name `root` → **Advanced → SSH → Authentication → Private key file** → pick `C:\Users\<you>\.ssh\id_ed25519`. WinSCP offers to convert it; click OK and save it. Then **Login**.
+3. Drag the whole `the-untaken-map` folder from your laptop (left side) into `/root/` (right side).
+
+**It worked if:** you see `/root/the-untaken-map/` on the right with `run.py` inside.
+
+## Step 5: Install everything (10 minutes, automatic)
+In the Terminal window connected to the server (Step 3):
+```
 cd /root/the-untaken-map
 bash setup_server.sh
 ```
+This installs Python and FFmpeg, turns on a firewall and automatic security updates, locks the key file, and schedules the automatic runs.
 
-**5. Fill in your keys**
+**It worked if:** the last lines say `Done.` and `Next: put your keys in .env`.
+(If you see `$'\r': command not found`, run `sed -i 's/\r$//' setup_server.sh` and repeat.)
+
+## Step 6: Put your keys in (securely, 5 minutes)
+1. In the server Terminal:
+   ```
+   nano .env
+   ```
+   A simple text editor opens inside the Terminal.
+2. Move with the **arrow keys** to the end of the line `GOMOTION_API_KEY=` and paste your GoMotion key with a **right-click** (or Ctrl+Shift+V). It should look like `GOMOTION_API_KEY=gmk_live_...`, with no spaces or quotes.
+3. Do the same on the line `ANTHROPIC_API_KEY=` with your Claude API key (from console.anthropic.com → API Keys; it starts with `sk-ant-`).
+4. Leave `GOMOTION_MCP_URL=https://gomotionai.com/mcp` as it is. That's the official address.
+5. Save: press **Ctrl+O**, then **Enter**. Exit: press **Ctrl+X**.
+6. Test (this never shows your full keys):
+   ```
+   .venv/bin/python run.py check
+   ```
+
+**It worked if:** you see
 ```
-nano .env
+Claude key   ...xxxx  OK
+GoMotion key ...xxxx  OK - 4538 credits
+YouTube login NOT YET
 ```
-- `ANTHROPIC_API_KEY`: from console.anthropic.com (add ~$10 credit)
-- `GOMOTION_MCP_URL` and `GOMOTION_API_KEY`: in the GoMotion web app, look under Settings → API / MCP. If you can't find them, ask GoMotion support for "MCP server URL and an API key".
+The YouTube line is the next step. If a line says FAIL, it tells you why; fix it with `nano .env` again.
 
-Save with `Ctrl+O`, `Enter`, then exit with `Ctrl+X`. Check it works with `.venv/bin/python run.py costs`, which should show your GoMotion credits.
+💡 If a key ever leaks, delete it in GoMotion (API & MCP) or the Anthropic console, create a new one, and repeat Step 6. Nothing else needs to change.
 
-**6. YouTube login (once, on your laptop)**
-The server has no browser, so you log in on your Windows laptop and copy the login file over:
-1. Do the Google Cloud steps in README.md step 5. On the OAuth consent screen, click **"Publish app" → In production**. Otherwise the login expires every 7 days. Google will show an "unverified app" warning when you log in; that's normal for a personal tool. Click Advanced → Continue.
-2. On your laptop: install Python, open the folder in a terminal, then run `pip install -r requirements.txt` and `python run.py youtube-login`. A browser opens; log in with your channel's Google account.
-3. With WinSCP, upload `secrets/token.json` from your laptop to `/root/the-untaken-map/secrets/` on the server.
+## Step 7: YouTube login (once, on your laptop)
+The server has no web browser, so you log in on your laptop and copy the login file to the server.
+1. Google Cloud setup: follow README.md step 5. Then on the **OAuth consent screen**, click **Publish app → In production**. Otherwise the login expires every 7 days. When you log in, Google shows an "unverified app" warning; that's normal for your own private tool. Click **Advanced → Continue**.
+2. On your laptop, install Python from python.org (tick **"Add python.exe to PATH"**). Then, in Terminal, inside the `the-untaken-map` folder, run:
+   ```
+   pip install -r requirements.txt
+   python run.py youtube-login
+   ```
+   A browser opens. Log in with the Google account that owns the channel.
+3. In WinSCP, drag `secrets\token.json` from your laptop into `/root/the-untaken-map/secrets/` on the server. Then **delete** the copy on your laptop.
+4. On the server, run `.venv/bin/python run.py check`. All three lines should say OK.
+
+---
 
 ## Your weekly routine (about 1 hour per video)
+Connect (`ssh root@YOUR_IP`), then:
 ```
-ssh root@YOUR_SERVER_IP
 cd /root/the-untaken-map && source .venv/bin/activate
 python run.py find-topics        # once a week
 python run.py topics             # read the ideas
 python run.py approve 4          # pick one; the server writes the script within 2 hours
 python run.py list               # see what's waiting for you
 ```
-- **Review the script:** in WinSCP open `projects/<name>/script.md` and `factcheck.md`. Double-click to edit and fix problems, then run `python run.py approve-script <name>`.
-- The server then orders the GoMotion video, waits for it (about 1 hour), and makes the thumbnails. Then run `python run.py upload <name>`. The video goes up as **private**; watch it in YouTube Studio and publish.
-- **Comments:** each morning the server drafts replies into `data/comment_drafts.json`. Open it in WinSCP, set `"approved": true` on the good ones, then run `python run.py comments-post`.
+- **Review the script:** in WinSCP, open `projects/<name>/script.md` and `factcheck.md`. Double-click to edit and fix problems, then run `python run.py approve-script <name>`.
+- The server orders the GoMotion video, waits about 1 hour, and makes thumbnails. Then run `python run.py upload <name>`. The video goes up as **private**; watch it in YouTube Studio and publish.
+- **Comments:** every morning the server drafts replies into `data/comment_drafts.json`. Set `"approved": true` on the good ones, then run `python run.py comments-post`.
 
-Logs are in `logs/`. If something failed, run the same command again; finished steps are never repeated or paid twice.
+Logs are in `logs/`. If something failed, run the same command again. Finished steps are never repeated or paid twice.

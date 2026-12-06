@@ -22,6 +22,7 @@ from .common import Project, config, log, media_duration, read_json, record_cost
 from .voice import parse_script
 
 CHARS_PER_SEC = 15  # GoMotion narration speed (~900 characters per minute)
+DEFAULT_MCP_URL = "https://gomotionai.com/mcp"
 
 
 class GoMotionError(RuntimeError):
@@ -54,10 +55,14 @@ async def _call_async(tool: str, args: dict) -> dict:
     from mcp.client.streamable_http import streamable_http_client
     from mcp.shared._httpx_utils import create_mcp_http_client
 
-    url = os.environ.get("GOMOTION_MCP_URL")
-    key = os.environ.get("GOMOTION_API_KEY")
-    if not url or not key:
-        raise SystemExit("Set GOMOTION_MCP_URL and GOMOTION_API_KEY in .env (see README).")
+    # Official endpoint (gomotionai.com/developers): Streamable HTTP + "Authorization: Bearer <key>"
+    url = os.environ.get("GOMOTION_MCP_URL") or DEFAULT_MCP_URL
+    key = (os.environ.get("GOMOTION_API_KEY") or "").strip()
+    if not key:
+        raise SystemExit("GOMOTION_API_KEY is empty in .env (see README-SERVER.md).")
+    if not key.startswith("gmk_"):
+        raise SystemExit("GOMOTION_API_KEY doesn't look like a GoMotion key (they start with 'gmk_'). "
+                         "Re-copy it from GoMotion -> API & MCP.")
     http = create_mcp_http_client(headers={"Authorization": f"Bearer {key}"})
     async with Client(streamable_http_client(url, http_client=http)) as client:
         return _parse(await client.call_tool(tool, args, read_timeout_seconds=120))

@@ -8,8 +8,13 @@ DIR="$(pwd)"
 echo "== 1/4 Installing system packages (Python, FFmpeg, fonts)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -y -q python3 python3-venv python3-pip ffmpeg fonts-dejavu-core util-linux cron
+apt-get install -y -q python3 python3-venv python3-pip ffmpeg fonts-dejavu-core util-linux cron \
+  ufw unattended-upgrades
 systemctl enable --now cron 2>/dev/null || service cron start 2>/dev/null || true
+
+echo "== Security: firewall (only SSH allowed in) + automatic security updates"
+ufw allow OpenSSH >/dev/null 2>&1 && ufw --force enable >/dev/null 2>&1 || echo "   (firewall skipped)"
+dpkg-reconfigure -f noninteractive unattended-upgrades >/dev/null 2>&1 || true
 
 echo "== 2/4 Creating Python environment"
 python3 -m venv .venv
@@ -19,6 +24,9 @@ python3 -m venv .venv
 echo "== 3/4 Checking files"
 [ -f .env ] || { cp .env.example .env; echo "   Created .env - fill in your keys: nano .env"; }
 mkdir -p secrets data projects logs
+# Only this user may read the keys and the YouTube login.
+chmod 600 .env
+chmod 700 secrets
 [ -f secrets/token.json ] || echo "   Missing secrets/token.json - run 'python run.py youtube-login' on your laptop and upload it (README-SERVER step 6)"
 
 echo "== 4/4 Scheduling automatic runs"
@@ -31,4 +39,4 @@ CRON_CLEAN="30 4 * * 0 cd $DIR && .venv/bin/python run.py cleanup >> logs/cleanu
 
 echo
 echo "Done. Scheduled: 'auto' every 2 hours, comment drafts daily 9:15, cleanup Sundays."
-echo "Test it now with:  .venv/bin/python run.py costs"
+echo "Next: put your keys in .env (nano .env), then test with:  .venv/bin/python run.py check"
