@@ -1,0 +1,11 @@
+.env
+secrets/
+projects/*
+!projects/.gitkeep
+data/*.json
+data/*.csv
+assets/music/*
+!assets/music/.gitkeep
+__pycache__/
+*.pyc
+.venv/

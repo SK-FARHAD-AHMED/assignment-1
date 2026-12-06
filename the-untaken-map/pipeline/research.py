@@ -1,0 +1,114 @@
+"""STAGE 1 - Topic research.
+
+Claude searches the web for angles, checks what similar channels already
+covered, and proposes scored video ideas. Ideas go to data/topics.json with
+status "pending" and wait for YOUR approval (stage 2).
+"""
+from __future__ import annotations
+
+import datetime as dt
+
+from .common import DATA, all_projects, config, log, read_json, write_json
+from .llm import ask
+from .prompts import channel_brief
+
+TOPICS = DATA / "topics.json"
+
+IDEA_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "ideas": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "alt_titles": {"type": "array", "items": {"type": "string"}},
+                    "hook": {"type": "string"},
+                    "core_question": {"type": "string"},
+                    "obvious_answer": {"type": "string"},
+                    "deeper_answer_hint": {"type": "string"},
+                    "map_angle": {"type": "string"},
+                    "why_people_click": {"type": "string"},
+                    "source_availability": {"type": "string"},
+                    "score": {"type": "integer"},
+                },
+                "required": ["title", "alt_titles", "hook", "core_question", "obvious_answer",
+                             "deeper_answer_hint", "map_angle", "why_people_click",
+                             "source_availability", "score"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["ideas"],
+    "additionalProperties": False,
+}
+
+
+def load_topics() -> list[dict]:
+    return read_json(TOPICS, [])
+
+
+def save_topics(topics: list[dict]) -> None:
+    write_json(TOPICS, topics)
+
+
+def find_topics(count: int = 10, focus: str = "") -> list[dict]:
+    cfg = config()
+    existing = load_topics()
+    used = [t["title"] for t in existing] + [p.topic["title"] for p in all_projects()]
+
+    notes = ask(
+        f"""{channel_brief()}
+
+You are the research lead for this YouTube documentary channel. Use web search to find
+{count * 2} strong candidate topics. {('Focus area for this batch: ' + focus) if focus else ''}
+
+Look for:
+- "Why X never took / annexed / invaded Y" stories and cancelled invasion plans.
+- Topics connected to current news (borders, territorial disputes, anniversaries this month or next).
+- Topics with a genuine paradox and a non-obvious answer backed by good sources.
+- Search interest: check what people ask on Reddit (r/AskHistorians, r/geopolitics,
+  r/history) and in news.
+
+Competitor titles (learn from the pattern, but do NOT propose the same topics):
+{chr(10).join('- ' + t for t in cfg['competitor_titles'])}
+
+Already used or proposed by us (do not repeat):
+{chr(10).join('- ' + t for t in used) or '- none yet'}
+
+Write research notes: for each candidate, the paradox, the usual answer, the deeper
+answer, the key sources you found, and why viewers would click.""",
+        effort=cfg["claude"]["effort_research"],
+        web_search=True,
+        label="topic research",
+    )
+
+    result = ask(
+        f"""{channel_brief()}
+
+From these research notes, pick the best {count} video ideas and fill in the fields.
+
+Title rules: under 70 characters, curiosity without clickbait lies, a clear
+"why/how" question, names a real place/person. Formulas that work:
+"The Real Reason X Never Took Y", "Why X Stopped at Y", "The Invasion of X That Was Cancelled",
+"The Map X Drew for Y - and Why It Was Never Used". Vary them.
+Score 1-10 = click appeal x story strength x source quality.
+
+RESEARCH NOTES:
+{notes}""",
+        effort=cfg["claude"]["effort_light"],
+        json_schema=IDEA_SCHEMA,
+        max_tokens=16000,
+        label="topic shortlist",
+    )
+
+    now = dt.datetime.now().isoformat(timespec="seconds")
+    next_id = max([t["id"] for t in existing], default=0) + 1
+    new = []
+    for i, idea in enumerate(sorted(result["ideas"], key=lambda x: -x["score"])):
+        idea.update(id=next_id + i, status="pending", found=now)
+        new.append(idea)
+    save_topics(existing + new)
+    log(f"Added {len(new)} topic ideas to {TOPICS}")
+    return new

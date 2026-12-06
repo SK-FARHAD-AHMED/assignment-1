@@ -1,0 +1,119 @@
+"""One small wrapper around the Claude API used by every stage.
+
+- Streams responses (long scripts would otherwise hit HTTP timeouts).
+- Optional web search (Claude searches and reads sources itself).
+- Optional JSON output that is guaranteed to match a schema.
+- Server-side fallback: if the model declines a request for policy reasons,
+  the API retries it on a fallback model automatically.
+- Logs the cost of every call to data/costs.csv.
+"""
+from __future__ import annotations
+
+import json
+
+import anthropic
+
+from .common import config, log, record_cost
+
+# USD per million tokens (Claude Opus 5.5). Used only for the cost log.
+PRICE_IN, PRICE_OUT, PRICE_CACHE_READ = 4.00, 20.00, 0.20
+PRICE_WEB_SEARCH = 10.00 / 1000  # per search
+
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+_client: anthropic.Anthropic | None = None
+
+
+def client() -> anthropic.Anthropic:
+    global _client
+    if _client is None:
+        _client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from .env
+    return _client
+
+
+class ClaudeError(RuntimeError):
+    pass
+
+
+def ask(
+    prompt: str,
+    *,
+    system: str = "",
+    effort: str = "high",
+    web_search: bool = False,
+    max_searches: int | None = None,
+    json_schema: dict | None = None,
+    max_tokens: int = 64000,
+    label: str = "call",
+) -> str | dict:
+    """Send one prompt to Claude. Returns text, or a dict when json_schema is given."""
+    cfg = config()["claude"]
+    output_config: dict = {"effort": effort}
+    if json_schema:
+        output_config["format"] = {"type": "json_schema", "schema": json_schema}
+
+    kwargs: dict = dict(
+        model=cfg["model"],
+        max_tokens=max_tokens,
+        messages=[{"role": "user", "content": prompt}],
+        output_config=output_config,
+        betas=[FALLBACK_BETA],
+        fallbacks="default",
+    )
+    if system:
+        kwargs["system"] = system
+    if web_search:
+        kwargs["tools"] = [{
+            "type": "web_search_20260318",
+            "name": "web_search",
+            "max_uses": max_searches or cfg["max_web_searches"],
+        }]
+
+    messages = kwargs["messages"]
+    resp = None
+    for _ in range(6):  # resume server-side tool loops that pause
+        try:
+            with client().beta.messages.stream(**kwargs) as stream:
+                resp = stream.get_final_message()
+        except anthropic.AuthenticationError:
+            raise ClaudeError("Claude API key missing or wrong. Check ANTHROPIC_API_KEY in .env")
+        except anthropic.RateLimitError:
+            raise ClaudeError("Claude rate limit hit even after retries. Wait a few minutes and re-run.")
+        except anthropic.APIStatusError as e:
+            raise ClaudeError(f"Claude API error {e.status_code}: {e.message}")
+        except anthropic.APIConnectionError:
+            raise ClaudeError("Could not reach the Claude API. Check your internet connection.")
+
+        _log_cost(resp, label)
+        if resp.stop_reason != "pause_turn":
+            break
+        messages.append({"role": "assistant", "content": resp.content})
+        if getattr(resp, "container", None):
+            kwargs["container"] = resp.container.id
+    else:
+        raise ClaudeError("Claude kept pausing; giving up after 6 resumes.")
+
+    if resp.stop_reason == "refusal":
+        cat = resp.stop_details.category if resp.stop_details else "unknown"
+        raise ClaudeError(f"Claude declined this request (category: {cat}). Try rephrasing the topic.")
+    if resp.stop_reason == "max_tokens":
+        raise ClaudeError(f"Output was cut off at max_tokens={max_tokens} during '{label}'.")
+
+    text = "".join(b.text for b in resp.content if b.type == "text").strip()
+    if json_schema:
+        return json.loads(text)
+    return text
+
+
+def _log_cost(resp, label: str) -> None:
+    u = resp.usage
+    tokens_in = (u.input_tokens or 0) + (getattr(u, "cache_creation_input_tokens", 0) or 0)
+    cache_read = getattr(u, "cache_read_input_tokens", 0) or 0
+    searches = 0
+    stu = getattr(u, "server_tool_use", None)
+    if stu is not None:
+        searches = getattr(stu, "web_search_requests", 0) or 0
+    usd = (tokens_in * PRICE_IN + cache_read * PRICE_CACHE_READ + u.output_tokens * PRICE_OUT) / 1e6
+    usd += searches * PRICE_WEB_SEARCH
+    record_cost("claude", label, usd, f"model={resp.model} in={tokens_in} out={u.output_tokens} searches={searches}")
+    log(f"  Claude '{label}': {u.output_tokens} output tokens, {searches} searches, ~${usd:.3f}")

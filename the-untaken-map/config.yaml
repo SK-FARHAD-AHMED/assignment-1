@@ -1,0 +1,94 @@
+# ============================================================
+#  The Untaken Map - channel settings
+#  Edit this file to change how videos are made.
+#  Secrets (API keys) do NOT go here - they go in the .env file.
+# ============================================================
+
+channel:
+  name: "The Untaken Map"
+  tagline: "Every map has a version that never happened."
+  # What the channel covers. The topic researcher stays inside this.
+  niche: >
+    Geopolitical and military history explained through maps: lands that were
+    never taken, invasions that were planned but cancelled, borders that almost
+    existed, empires that stopped at a line, and why.
+  # Subscribe line spoken ~45 seconds into every video.
+  subscribe_line: >
+    If you like history told through the maps that never happened,
+    subscribe, because the real answer here is stranger than the textbook one.
+
+script:
+  target_words: 4500        # ~28 minutes at ~160 words per minute
+  min_words: 4000
+  max_words: 5000
+
+claude:
+  model: "claude-opus-5-5"
+  # How hard Claude thinks. low | medium | high | xhigh | max
+  effort_research: "high"
+  effort_script: "high"
+  effort_factcheck: "high"
+  effort_light: "low"        # titles, comments, shot lists
+  max_web_searches: 15       # per research call
+
+voice:
+  # Find voice IDs in ElevenLabs -> Voices -> (your voice) -> copy ID.
+  voice_id: "REPLACE_WITH_YOUR_VOICE_ID"
+  # eleven_multilingual_v2 = best quality (1 credit per character)
+  # eleven_flash_v2_5      = cheaper (about half the credits), slightly flatter
+  model_id: "eleven_multilingual_v2"
+  stability: 0.45
+  similarity_boost: 0.8
+  style: 0.15
+  chunk_chars: 2500          # characters per request (keep under the model limit)
+
+video:
+  width: 1920
+  height: 1080
+  fps: 30
+  max_shot_seconds: 9        # long paragraphs get split into several shots
+  music_volume: 0.10         # background music loudness (0.0 - 1.0)
+  # Drop .mp3 files into assets/music/ - one is picked at random per video.
+  music_dir: "assets/music"
+
+thumbnail:
+  # Leave empty to auto-detect a bold font on your computer.
+  font_path: ""
+  accent_color: "#E8B04B"    # old-map gold
+  text_color: "#FFFFFF"
+
+youtube:
+  category_id: "27"          # 27 = Education
+  default_language: "en"
+  # Videos ALWAYS upload as private. You press Publish yourself.
+  privacy_status: "private"
+  # Set true if a video shows realistic AI-generated people/events
+  # (YouTube's "altered or synthetic content" disclosure).
+  contains_synthetic_media: false
+  made_for_kids: false
+
+comments:
+  # false = Claude only drafts replies; you approve them in data/comment_drafts.json
+  # true  = short, simple replies (thanks, praise) are posted automatically
+  auto_post_simple: false
+  max_comments_per_run: 50
+
+# Competitor titles - the researcher learns the patterns but must NOT copy topics.
+competitor_titles:
+  - "The Real Reason Castro Never Tried to Retake Guantanamo Bay from America"
+  - "The Real Reason Canada Never Became Part of the United States"
+  - "The Real Reason Britain Never Tried to Retake the United States"
+  - "The Real Reason the United States Never Annexed All of Mexico"
+  - "The Real Reason Germany Declared War on America"
+  - "The Real Reason the United States Never Annexed Cuba"
+  - "The Real Reason Puerto Rico Never Became a US State"
+  - "The Real Reason the Soviet Union Never Annexed Finland"
+  - "The Real Reason Japan Never Attacked the Soviet Union in WWII"
+  - "The Real Reason Hitler Never Invaded Turkey"
+  - "The Real Reason Portugal Never Became Part of Spain"
+  - "The Real Reason China Never Took Back Its Land From Russia"
+  - "The Real Reason Brezhnev Never Nuked China"
+  - "The Real Reason Stalin Never Took Northern Iran"
+  - "The Real Reason Argentina Welcomed Hitler's Men"
+  - "The Real Reason Germany Got Rich After Losing the War"
+  - "The Real Reason Mengele Was Never Caught"

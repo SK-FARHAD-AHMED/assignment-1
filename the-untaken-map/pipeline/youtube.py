@@ -1,0 +1,187 @@
+"""STAGE 8 - Upload to YouTube (as PRIVATE) and handle comments.
+
+The video is uploaded as private with captions and a thumbnail. You watch it
+once in YouTube Studio and press Publish - that is your final approval.
+
+Comments: Claude drafts replies into data/comment_drafts.json. You set
+"approved": true on the ones you like (or edit the text), then run
+`python run.py comments-post`.
+"""
+from __future__ import annotations
+
+from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
+from googleapiclient.http import MediaFileUpload
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import InstalledAppFlow
+
+from .common import DATA, SECRETS, Project, config, log, read_json, write_json
+from .llm import ask
+from .prompts import channel_brief
+
+SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.force-ssl",  # captions + comments
+]
+DRAFTS = DATA / "comment_drafts.json"
+
+
+def service():
+    token = SECRETS / "token.json"
+    creds = Credentials.from_authorized_user_file(str(token), SCOPES) if token.exists() else None
+    if not creds or not creds.valid:
+        if creds and creds.expired and creds.refresh_token:
+            creds.refresh(Request())
+        else:
+            secret = SECRETS / "client_secret.json"
+            if not secret.exists():
+                raise SystemExit("Missing secrets/client_secret.json - see README step 5.")
+            creds = InstalledAppFlow.from_client_secrets_file(str(secret), SCOPES).run_local_server(port=0)
+        SECRETS.mkdir(exist_ok=True)
+        token.write_text(creds.to_json(), encoding="utf-8")
+    return build("youtube", "v3", credentials=creds)
+
+
+def upload(p: Project) -> None:
+    if p.status.get("youtube_id"):
+        log(f"Already uploaded: https://youtu.be/{p.status['youtube_id']}")
+        return
+    yt_cfg = config()["youtube"]
+    meta = read_json(p.path("metadata.json"))
+    yt = service()
+    body = {
+        "snippet": {
+            "title": meta["title"][:100],
+            "description": meta["description"],
+            "tags": meta["tags"],
+            "categoryId": yt_cfg["category_id"],
+            "defaultLanguage": yt_cfg["default_language"],
+            "defaultAudioLanguage": yt_cfg["default_language"],
+        },
+        "status": {
+            "privacyStatus": "private",  # always private; you publish by hand
+            "selfDeclaredMadeForKids": yt_cfg["made_for_kids"],
+            "containsSyntheticMedia": yt_cfg["contains_synthetic_media"],
+        },
+    }
+    log("Uploading video (private)...")
+    req = yt.videos().insert(part="snippet,status", body=body,
+                             media_body=MediaFileUpload(str(p.path("video.mp4")), chunksize=16 * 1024 * 1024, resumable=True))
+    resp = None
+    while resp is None:
+        status, resp = req.next_chunk()
+        if status:
+            log(f"  {int(status.progress() * 100)}%")
+    vid = resp["id"]
+    p.set_status(youtube_id=vid)
+    log(f"Uploaded: https://youtu.be/{vid}")
+
+    try:
+        yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(str(p.path("thumbnail_1.jpg")))).execute()
+        log("  thumbnail set (upload thumbnail_2/3 in Studio -> Test & Compare)")
+    except HttpError as e:
+        log(f"  thumbnail failed (is your channel phone-verified?): {e.reason}")
+    try:
+        yt.captions().insert(
+            part="snippet",
+            body={"snippet": {"videoId": vid, "language": yt_cfg["default_language"], "name": "English"}},
+            media_body=MediaFileUpload(str(p.path("captions.srt")), mimetype="application/octet-stream"),
+        ).execute()
+        log("  captions uploaded")
+    except HttpError as e:
+        log(f"  captions failed: {e.reason}")
+    log("NOW: open YouTube Studio, watch it once, then set it to Public (or schedule it).")
+    log(f"Pinned comment idea: {meta['pinned_comment']}")
+
+
+# ---------------- comments ----------------
+
+REPLY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "replies": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "comment_id": {"type": "string"},
+                    "kind": {"type": "string", "enum": ["simple", "question", "correction", "debate", "spam_or_abuse"]},
+                    "reply": {"type": "string"},
+                },
+                "required": ["comment_id", "kind", "reply"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["replies"],
+    "additionalProperties": False,
+}
+
+
+def draft_replies() -> None:
+    yt = service()
+    me = yt.channels().list(part="id", mine=True).execute()["items"][0]["id"]
+    drafts = read_json(DRAFTS, [])
+    known = {d["comment_id"] for d in drafts}
+    resp = yt.commentThreads().list(part="snippet", allThreadsRelatedToChannelId=me,
+                                    maxResults=min(100, config()["comments"]["max_comments_per_run"]),
+                                    order="time", textFormat="plainText").execute()
+    fresh = []
+    for th in resp.get("items", []):
+        top = th["snippet"]["topLevelComment"]
+        if top["id"] in known or th["snippet"]["totalReplyCount"] > 0:
+            continue
+        s = top["snippet"]
+        if s.get("authorChannelId", {}).get("value") == me:
+            continue
+        fresh.append({"comment_id": top["id"], "video_id": th["snippet"]["videoId"],
+                      "author": s["authorDisplayName"], "text": s["textDisplay"][:1500]})
+    if not fresh:
+        log("No new comments to answer.")
+        return
+
+    listing = "\n".join(f"[{c['comment_id']}] {c['author']}: {c['text']}" for c in fresh)
+    result = ask(
+        f"""{channel_brief()}
+
+You reply to YouTube comments as the channel. Friendly, short (1-3 sentences), human,
+never defensive. Thank people who add facts. If someone points out a possible mistake,
+thank them and say you'll check - never argue or invent facts. Ask a follow-up question
+when it fits, to keep discussion going. For spam/abuse: kind="spam_or_abuse" and reply "".
+
+COMMENTS:
+{listing}""",
+        effort=config()["claude"]["effort_light"],
+        json_schema=REPLY_SCHEMA,
+        max_tokens=16000,
+        label="comment replies",
+    )
+    by_id = {c["comment_id"]: c for c in fresh}
+    auto = config()["comments"]["auto_post_simple"]
+    for r in result["replies"]:
+        if r["comment_id"] not in by_id:
+            continue
+        drafts.append({**by_id[r["comment_id"]], "kind": r["kind"], "reply": r["reply"],
+                       "approved": bool(auto and r["kind"] == "simple"), "posted": False})
+    write_json(DRAFTS, drafts)
+    log(f"Drafted {len(result['replies'])} replies -> {DRAFTS}")
+    log('Set "approved": true on replies you want to send, then run: python run.py comments-post')
+
+
+def post_replies() -> None:
+    drafts = read_json(DRAFTS, [])
+    todo = [d for d in drafts if d.get("approved") and not d.get("posted") and d.get("reply")]
+    if not todo:
+        log("Nothing approved to post.")
+        return
+    yt = service()
+    for d in todo:
+        try:
+            yt.comments().insert(part="snippet", body={"snippet": {
+                "parentId": d["comment_id"], "textOriginal": d["reply"]}}).execute()
+            d["posted"] = True
+            log(f"  replied to {d['author']}")
+        except HttpError as e:
+            log(f"  failed for {d['author']}: {e.reason}")
+    write_json(DRAFTS, drafts)
