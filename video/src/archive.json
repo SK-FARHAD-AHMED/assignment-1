@@ -53,5 +53,79 @@
   "credit": "Wikimedia Commons",
   "file": "archive/pq17.jpg",
   "kind": "photo"
+ },
+ "tehran": {
+  "credit": "U.S. Government",
+  "file": "archive/tehran.jpg",
+  "kind": "photo"
+ },
+ "warsaw": {
+  "credit": "Warsaw Uprising Museum archive",
+  "file": "archive/warsaw.jpg",
+  "kind": "photo"
+ },
+ "pows": {
+  "credit": "Imperial War Museums",
+  "file": "archive/pows.jpg",
+  "kind": "photo"
+ },
+ "brooke": {
+  "credit": "Wikimedia Commons",
+  "file": "archive/brooke.jpg",
+  "kind": "photo"
+ },
+ "okinawa": {
+  "credit": "U.S. Government",
+  "file": "archive/okinawa.jpeg",
+  "kind": "photo"
+ },
+ "election": {
+  "credit": "Imperial War Museums",
+  "file": "archive/election.jpg",
+  "kind": "photo"
+ },
+ "potsdam": {
+  "credit": "U.S. National Archives",
+  "file": "archive/potsdam.png",
+  "kind": "photo"
+ },
+ "attlee": {
+  "credit": "Imperial War Museums",
+  "file": "archive/attlee.jpg",
+  "kind": "photo"
+ },
+ "chiefs": {
+  "credit": "Imperial War Museums",
+  "file": "archive/chiefs.jpg",
+  "kind": "photo"
+ },
+ "fulton": {
+  "credit": "U.S. National Archives",
+  "file": "archive/fulton.jpg",
+  "kind": "photo"
+ },
+ "balcony": {
+  "credit": "Schweizer Filmwochenschau",
+  "file": "archive/balcony.mp4",
+  "kind": "video",
+  "seconds": 83.5
+ },
+ "berlin_flight": {
+  "credit": "Schweizer Filmwochenschau",
+  "file": "archive/berlin_flight.mp4",
+  "kind": "video",
+  "seconds": 66.33
+ },
+ "trinity": {
+  "credit": "U.S. Department of Energy",
+  "file": "archive/trinity.mp4",
+  "kind": "video",
+  "seconds": 12.79
+ },
+ "airlift": {
+  "credit": "U.S. Air Force",
+  "file": "archive/airlift.mp4",
+  "kind": "video",
+  "seconds": 613.04
  }
 }
