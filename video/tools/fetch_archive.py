@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Download the public-domain archive photos and film used in the video from Wikimedia Commons.
+
+Reads tools/archive_files.json ({key: {"title": "File:...", "kind": "photo"|"video"}}), refuses anything
+whose Commons licence is not public domain, and writes public/archive/<key>.<ext> plus
+public/archive/credits.json (title, licence, author, source page) for the end credits.
+
+    python3 fetch_archive.py VIDEO_DIR
+"""
+import json, os, sys, time, urllib.error, urllib.parse, urllib.request
+
+UA = {"User-Agent": "UntakenMapVideoBuilder/1.0 (documentary; public-domain archive use)"}
+API = "https://commons.wikimedia.org/w/api.php"
+
+
+def fetch(url, binary=False):
+    req = urllib.request.Request(url, headers=UA)
+    for attempt in range(8):
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return r.read() if binary else json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 503):
+                raise
+            wait = min(int(e.headers.get("Retry-After") or 30), 660) + 2
+            print(f"  waiting {wait}s (HTTP {e.code})", flush=True)
+            time.sleep(wait)
+        except urllib.error.URLError as e:
+            print(f"  connection failed ({e.reason}); retrying in 30s", flush=True)
+            time.sleep(30)
+    raise SystemExit(f"rate limited: {url}")
+
+
+def main():
+    video_dir = sys.argv[1]
+    files = json.load(open(os.path.join(video_dir, "tools", "archive_files.json")))
+    out_dir = os.path.join(video_dir, "public", "archive")
+    os.makedirs(out_dir, exist_ok=True)
+    credits_path = os.path.join(out_dir, "credits.json")
+    credits = json.load(open(credits_path)) if os.path.exists(credits_path) else {}
+    for key, f in files.items():
+        if key in credits and any(n.startswith(key + ".") for n in os.listdir(out_dir)):
+            continue
+        q = {"action": "query", "format": "json", "titles": f["title"], "prop": "imageinfo",
+             "iiprop": "url|extmetadata|size", "iiurlwidth": 1280,
+             "iiextmetadatafilter": "LicenseShortName|Artist|Credit|DateTimeOriginal"}
+        page = next(iter(fetch(API + "?" + urllib.parse.urlencode(q))["query"]["pages"].values()))
+        if "imageinfo" not in page:
+            print(f"MISSING {key}: {f['title']}"); continue
+        ii = page["imageinfo"][0]; m = ii.get("extmetadata", {})
+        lic = m.get("LicenseShortName", {}).get("value", "")
+        if "public domain" not in lic.lower() and not lic.upper().startswith("PD"):
+            print(f"SKIP {key}: licence {lic!r}"); continue
+        if f["kind"] == "photo":
+            url = ii.get("thumburl") or ii["url"]
+            ext = os.path.splitext(urllib.parse.urlparse(url).path)[1].lower() or ".jpg"
+            data = fetch(url, binary=True)
+        else:
+            base = ii["url"].replace("/wikipedia/commons/", "/wikipedia/commons/transcoded/")
+            name = os.path.basename(urllib.parse.urlparse(ii["url"]).path)
+            data, ext = None, ".webm"
+            for res in ("720p.vp9.webm", "720p.webm", "480p.vp9.webm", "480p.webm"):
+                try:
+                    data = fetch(f"{base}/{name}.{res}", binary=True); break
+                except urllib.error.HTTPError:
+                    continue
+            if data is None:
+                print(f"NO TRANSCODE {key}"); continue
+        open(os.path.join(out_dir, key + ext), "wb").write(data)
+        import re
+        strip = lambda s: re.sub(r"<[^>]+>", "", s or "").strip()
+        credits[key] = {"title": f["title"][5:], "licence": lic, "author": strip(m.get("Artist", {}).get("value")),
+                        "credit": strip(m.get("Credit", {}).get("value")), "page": page.get("canonicalurl") or f"https://commons.wikimedia.org/wiki/{urllib.parse.quote(f['title'])}",
+                        "file": key + ext}
+        json.dump(credits, open(credits_path, "w"), indent=1, ensure_ascii=False)
+        print(flush=True) if False else print(f"ok {key:14} {len(data)/1e6:6.1f}MB  {lic}")
+        time.sleep(4)
+
+
+if __name__ == "__main__":
+    main()

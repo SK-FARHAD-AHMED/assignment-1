@@ -8,3 +8,6 @@ out
 
 # Generated narration audio (rebuild with tools/make_voiceover.py)
 public/vo/
+
+# Downloaded archive media (rebuild with tools/fetch_archive.py and tools/prepare_archive.py)
+public/archive/

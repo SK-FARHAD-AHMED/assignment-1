@@ -4,7 +4,8 @@ import { Audio } from "@remotion/media";
 import beats from "./beats.json";
 import { Frame } from "./components/Frame";
 import { FPS } from "./theme";
-import { VISUALS } from "./visuals";
+import { ARCHIVE, VISUALS } from "./visuals";
+import { ArchiveCredits, WithArchive } from "./components/Archive";
 
 export type Beat = { id: number; section: string; note: string; text: string; audio: string | null; seconds: number };
 
@@ -13,7 +14,9 @@ const TAIL = 0.45; // seconds after the line ends
 
 export const beatFrames = (b: Beat) => Math.ceil((b.seconds + (b.audio ? LEAD + TAIL : 0)) * FPS);
 export const BEATS = beats as Beat[];
-export const TOTAL_FRAMES = BEATS.reduce((s, b) => s + beatFrames(b), 0);
+const BEAT_FRAMES = BEATS.reduce((s, b) => s + beatFrames(b), 0);
+const CREDITS_FRAMES = 6 * FPS;
+export const TOTAL_FRAMES = BEAT_FRAMES + CREDITS_FRAMES;
 
 const Fade: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const frame = useCurrentFrame();
@@ -36,7 +39,7 @@ export const Documentary: React.FC = () => {
         return (
           <Sequence key={b.id} from={start} durationInFrames={len} name={`${b.id} ${b.section}`}>
             <Fade>
-              <Frame>{VISUALS[b.id] ?? null}</Frame>
+              <Frame>{ARCHIVE[b.id] ? <WithArchive spec={ARCHIVE[b.id]}>{VISUALS[b.id]}</WithArchive> : VISUALS[b.id] ?? null}</Frame>
             </Fade>
             {b.audio && (
               <Sequence from={Math.round(LEAD * FPS)} layout="none">
@@ -46,6 +49,13 @@ export const Documentary: React.FC = () => {
           </Sequence>
         );
       })}
+      <Sequence from={BEAT_FRAMES} durationInFrames={CREDITS_FRAMES} name="Archive credits">
+        <Fade>
+          <Frame push={0.02}>
+            <ArchiveCredits />
+          </Frame>
+        </Fade>
+      </Sequence>
     </AbsoluteFill>
   );
 };

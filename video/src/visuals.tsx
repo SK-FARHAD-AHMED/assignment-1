@@ -1,6 +1,7 @@
 import React from "react";
 import { Compare, DateCard, Dossier, Flash, Headline, NameCard, Percentages, QuoteCard, Scene, TitleCard, TypedPage } from "./components/Cards";
 import { LonLat, MapProps, MapScene } from "./components/MapScene";
+import type { ArchiveSpec } from "./components/Archive";
 
 // Places
 const P: Record<string, LonLat> = {
@@ -149,4 +150,30 @@ export const VISUALS: Record<number, Visual> = {
   84: <MapScene {...map1945({ lines: [{ points: [[13.9, 54.2], [11.0, 53.9], [10.6, 52.0], [10.0, 50.6], [12.2, 50.2], [13.6, 48.6], [16.9, 48.6], [16.5, 46.7], [13.7, 45.6]], delay: 30 }] })} />,
   85: <Scene place="Next" lines={["Stalin Wanted Half of Japan in 1945.", "Why Truman Said No."]} />,
   86: <TitleCard title="THE UNTAKEN MAP" subtitle="The territories, decisions and ambitions history left behind." />,
+};
+
+// Archive photos and film (public domain, via Wikimedia Commons). `until` < 1 hands over to the beat's graphic.
+export const ARCHIVE: Record<number, ArchiveSpec> = {
+  0: { key: "veday_crowd", caption: "London, VE Day, 8 May 1945", until: 0.5 },
+  2: { key: "yalta", caption: "Yalta, February 1945", pan: "out" },
+  7: { key: "pact_page", caption: "The Nazi–Soviet Pact, August 1939", pan: "in" },
+  13: { key: "pq17", caption: "Convoy PQ 17, Hvalfjord, Iceland, 1942", until: 0.5, pan: "right" },
+  15: { key: "katyn", caption: "Katyn, 1943", until: 0.6 },
+  17: { key: "tehran", caption: "Tehran, 1943", until: 0.5, pan: "out" },
+  18: { key: "warsaw", caption: "Warsaw Uprising, August 1944", pan: "left" },
+  22: { key: "yalta2", caption: "Yalta, February 1945", pan: "in" },
+  27: { key: "balcony", caption: "VE Day, 8 May 1945" },
+  33: { key: "chiefs", caption: "Churchill and his Chiefs of Staff, 10 Downing Street, 7 May 1945", pan: "in" },
+  38: { key: "pows", caption: "German prisoners of war, 1945" },
+  41: { key: "berlin_flight", caption: "Berlin, 1945" },
+  44: { key: "veday_crowd2", caption: "London, 8 May 1945", pan: "right" },
+  48: { key: "brooke", caption: "Alan Brooke, 1942", until: 0.5, pan: "in" },
+  55: { key: "okinawa", caption: "Over Okinawa, 1945", pan: "left" },
+  65: { key: "election", caption: "Churchill campaigning, 1945", pan: "in" },
+  66: { key: "potsdam", caption: "Potsdam, 17 July 1945", pan: "out" },
+  67: { key: "trinity", caption: "Trinity test, New Mexico, 16 July 1945", until: 0.55 },
+  68: { key: "attlee", caption: "Clement Attlee", until: 0.5, pan: "in" },
+  75: { key: "trinity", caption: "Trinity test, 16 July 1945" },
+  77: { key: "fulton", caption: "Truman and Churchill, March 1946", until: 0.6, pan: "in" },
+  78: { key: "airlift", caption: "The Berlin Airlift, 1948–49" },
 };
