@@ -31,6 +31,26 @@ claude:
   effort_light: "low"        # titles, comments, shot lists
   max_web_searches: 15       # per research call
 
+# ------------------------------------------------------------
+# Which engine makes the video:
+#   gomotion = GoMotion makes voice + footage + animated maps + subtitles + music
+#              on its own servers (uses your GoMotion credits, ~210 per 28 min)
+#   local    = this program makes it with ElevenLabs voice + Wikimedia images + FFmpeg
+# ------------------------------------------------------------
+engine: "gomotion"
+
+gomotion:
+  # Listen to voices: https://static-files.lumenon.ai/vega-samples/<voice>.mp3
+  # Deep male US: atlas, titan, orion, draco, castor | UK male: altair, rigel, antares, deneb
+  voice: "atlas"
+  background: "vintage"      # blue | cinematic | vintage | light | grid
+  animations: true           # animated maps, charts, captions
+  subtitles: true            # burned-in subtitles
+  music_style: "documentary" # epic | documentary | tension | sad | chill | upbeat
+  music_volume: 0.03
+  max_credits_per_video: 260 # safety limit - refuses to order anything pricier
+
+# Used only when engine is "local":
 voice:
   # Find voice IDs in ElevenLabs -> Voices -> (your voice) -> copy ID.
   voice_id: "REPLACE_WITH_YOUR_VOICE_ID"

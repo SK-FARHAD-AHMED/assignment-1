@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from PIL import Image, ImageDraw, ImageEnhance
 
-from .common import Project, config, fmt_timestamp, log, read_json, write_json
+from .common import Project, config, fmt_timestamp, log, read_json, run_ffmpeg, write_json
 from .llm import ask
 from .prompts import channel_brief
 from .visuals import commons_search, download, font, wrap
@@ -79,7 +79,11 @@ FACT-CHECK NOTES (for sources):
         lines += ["IMAGE CREDITS (Wikimedia Commons)"]
         lines += [f"- {c['artist'] or 'Unknown'} - {c['license']} - {c['page']}" for c in credits.values()]
         lines += [""]
-    lines += ["Narration voice is AI-generated. Script researched and fact-checked by the channel."]
+    if config()["engine"] == "gomotion":
+        lines += ["Footage and music via GoMotion. Narration voice is AI-generated."]
+    else:
+        lines += ["Narration voice is AI-generated."]
+    lines += ["Script researched and fact-checked by the channel."]
     meta["description"] = "\n".join(lines)[:4900]  # YouTube limit is 5000
     meta["tags"] = _fit_tags(meta["tags"])
     write_json(out, meta)
@@ -108,10 +112,15 @@ def make_thumbnails(p: Project, meta: dict) -> None:
                 break
         if base:
             break
-    if base is None:  # fall back to the first real frame of the video
+    if base is None:  # fall back to a frame from the video itself
         shots = read_json(p.path("shots.json"), [])
         real = [s for s in shots if "_card" not in s["image"] and "_map" not in s["image"]]
-        base = Image.open(p.dir / (real or shots)[0]["image"])
+        if real:
+            base = Image.open(p.dir / real[0]["image"])
+        else:
+            frame = p.path("thumb_source.jpg")
+            run_ffmpeg(["-ss", "60", "-i", str(p.path("video.mp4")), "-frames:v", "1", str(frame)])
+            base = Image.open(frame)
 
     W, H = 1280, 720
     base = base.convert("RGB")

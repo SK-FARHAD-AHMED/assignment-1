@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# One-time setup on a fresh Ubuntu 24.04 server.
+# Run from inside the uploaded folder:   bash setup_server.sh
+set -euo pipefail
+cd "$(dirname "$0")"
+DIR="$(pwd)"
+
+echo "== 1/4 Installing system packages (Python, FFmpeg, fonts)"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -q
+apt-get install -y -q python3 python3-venv python3-pip ffmpeg fonts-dejavu-core util-linux cron
+systemctl enable --now cron 2>/dev/null || service cron start 2>/dev/null || true
+
+echo "== 2/4 Creating Python environment"
+python3 -m venv .venv
+.venv/bin/pip install -q --upgrade pip
+.venv/bin/pip install -q -r requirements.txt
+
+echo "== 3/4 Checking files"
+[ -f .env ] || { cp .env.example .env; echo "   Created .env - fill in your keys: nano .env"; }
+mkdir -p secrets data projects logs
+[ -f secrets/token.json ] || echo "   Missing secrets/token.json - run 'python run.py youtube-login' on your laptop and upload it (README-SERVER step 6)"
+
+echo "== 4/4 Scheduling automatic runs"
+# flock stops two runs from overlapping (a GoMotion render can take over an hour).
+CRON_AUTO="0 */2 * * * cd $DIR && flock -n /tmp/untaken-auto.lock .venv/bin/python run.py auto >> logs/auto.log 2>&1"
+CRON_COMMENTS="15 9 * * * cd $DIR && .venv/bin/python run.py comments-draft >> logs/comments.log 2>&1"
+CRON_CLEAN="30 4 * * 0 cd $DIR && .venv/bin/python run.py cleanup >> logs/cleanup.log 2>&1"
+( crontab -l 2>/dev/null | grep -v "untaken-auto.lock\|comments-draft\|run.py cleanup" || true
+  echo "$CRON_AUTO"; echo "$CRON_COMMENTS"; echo "$CRON_CLEAN" ) | crontab -
+
+echo
+echo "Done. Scheduled: 'auto' every 2 hours, comment drafts daily 9:15, cleanup Sundays."
+echo "Test it now with:  .venv/bin/python run.py costs"

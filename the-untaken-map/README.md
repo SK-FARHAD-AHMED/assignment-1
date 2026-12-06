@@ -14,24 +14,25 @@ Turns a topic into a finished 25–30 minute documentary: research → script �
 
 ## Monthly budget
 
-### Starting phase: 1 video per week
-| Item | Plan | $/month |
-|---|---|---|
-| ElevenLabs (voice) | Creator | ~$22 |
-| Claude API (research, scripts, fact-check, titles, comments) | pay per use, about $1–3 per video | ~$5–12 |
-| Images | Wikimedia Commons (free, credited automatically) | $0 |
-| Music | YouTube Audio Library (free) | $0 |
-| Computer | your laptop | $0 |
-| **Total** | | **~$30–35** |
+### Now: GoMotion engine (`engine: "gomotion"` in config.yaml)
+| Item | $/month |
+|---|---|
+| GoMotion (voice, footage, animated maps, subtitles, music) | your existing credits: ~210 per 28-min video, so 4,538 credits ≈ 21 videos |
+| Claude API (topics, research, script, fact-check, titles, comments) | ~$5–12 (about $1–3 per video) |
+| Server (Hetzner CX, 2 vCPU / 4 GB), see README-SERVER.md | ~€5–8 |
+| **Total new spending** | **~$15–20** |
 
-### Growth phase: 2–3 videos per week
-ElevenLabs Pro (~$99), Claude (~$20–30), optional Epidemic Sound (~$10–17), optional AI images (~$10–30), optional server (~$15–30). **Total: ~$150–200.**
+### Later: `local` engine with our own animated maps
+ElevenLabs (~$22–99), Claude (~$20–30), a bigger server (~$15–30), optional music and AI images. **Total: ~$60–200**, depending on how many videos per week.
 
 Run `python run.py costs` to see your Claude spend this month.
 
 ---
 
 ## Setup (one time, ~1 hour)
+
+> **Running on a server?** Follow **README-SERVER.md** instead. It covers everything below for a cloud server, managed from Windows.
+> With `engine: "gomotion"`, skip steps 4 and 6 (ElevenLabs voice and music). Instead, put `GOMOTION_MCP_URL` and `GOMOTION_API_KEY` in `.env`, and choose a voice in `config.yaml` → `gomotion.voice`.
 
 **1. Install Python 3.11+ and FFmpeg**
 - Windows: install Python from python.org (tick "Add to PATH"), then in a terminal: `winget install ffmpeg`

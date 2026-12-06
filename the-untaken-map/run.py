@@ -11,15 +11,17 @@
   python run.py auto                                           do every step that needs no approval
   python run.py comments-draft | comments-post                 comment replies
   python run.py list                                           all videos and their status
-  python run.py costs                                          spend this month
+  python run.py costs                                          spend this month + GoMotion credits
+  python run.py cleanup                                        delete video files already uploaded
+  python run.py youtube-login                                  one-time YouTube login (on your laptop)
 """
 from __future__ import annotations
 
 import argparse
 import sys
 
-from pipeline import assemble, package, research, script, visuals, voice, youtube
-from pipeline.common import Project, all_projects, log, month_spend
+from pipeline import assemble, gomotion, package, research, script, visuals, voice, youtube
+from pipeline.common import Project, all_projects, config, log, month_spend
 from pipeline.llm import ClaudeError
 
 
@@ -67,9 +69,12 @@ def cmd_approve_script(a):
 
 def cmd_produce(a):
     p = Project(a.slug)
-    voice.run(p)
-    visuals.run(p)
-    assemble.run(p)
+    if config()["engine"] == "gomotion":
+        gomotion.run(p)
+    else:
+        voice.run(p)
+        visuals.run(p)
+        assemble.run(p)
     package.run(p)
     log(f"Ready for upload: python run.py upload {p.slug}")
 
@@ -85,7 +90,7 @@ def cmd_auto(_):
             elif st.get("script_approved") and not st.get("produced"):
                 log(f"== {p.slug}: producing video")
                 cmd_produce(argparse.Namespace(slug=p.slug))
-        except (ClaudeError, RuntimeError) as e:
+        except (ClaudeError, RuntimeError, SystemExit) as e:
             log(f"!! {p.slug} failed: {e}")
 
 
@@ -100,12 +105,35 @@ def cmd_list(_):
         print(f"{p.slug:62} {stage}")
 
 
+def cmd_cleanup(_):
+    """Delete big video files of videos already uploaded (frees server disk)."""
+    import shutil
+    freed = 0
+    for p in all_projects():
+        if not p.status.get("youtube_id"):
+            continue
+        for name in ("video.mp4", "segments", "frames", "audio_chunks", "narration.mp3"):
+            f = p.path(name)
+            if f.is_dir():
+                freed += sum(x.stat().st_size for x in f.rglob("*") if x.is_file())
+                shutil.rmtree(f)
+            elif f.exists():
+                freed += f.stat().st_size
+                f.unlink()
+    log(f"Freed {freed / 1e9:.2f} GB (scripts, thumbnails and metadata are kept)")
+
+
 def cmd_costs(_):
     spend = month_spend()
     if not spend:
         print("No API spend logged this month.")
     for k, v in spend.items():
         print(f"{k:12} ${v:.2f}")
+    if config()["engine"] == "gomotion":
+        try:
+            print(f"GoMotion credits left: {gomotion.call('get_credits')['available']}")
+        except (gomotion.GoMotionError, SystemExit) as e:
+            print(f"(could not read GoMotion credits: {e})")
     print("(ElevenLabs, music and other subscriptions are fixed monthly fees, not counted here.)")
 
 
@@ -118,7 +146,7 @@ def main():
     s = sub.add_parser("reject"); s.add_argument("id", type=int)
     for name in ("write", "approve-script", "produce", "upload"):
         sub.add_parser(name).add_argument("slug")
-    for name in ("auto", "comments-draft", "comments-post", "list", "costs"):
+    for name in ("auto", "comments-draft", "comments-post", "list", "costs", "cleanup", "youtube-login"):
         sub.add_parser(name)
     a = ap.parse_args()
 
@@ -136,6 +164,8 @@ def main():
         "comments-post": lambda a: youtube.post_replies(),
         "list": cmd_list,
         "costs": cmd_costs,
+        "cleanup": cmd_cleanup,
+        "youtube-login": lambda a: (youtube.service(), log("Logged in. secrets/token.json saved.")),
     }
     try:
         actions[a.cmd](a)

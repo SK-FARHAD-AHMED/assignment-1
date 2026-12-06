@@ -82,6 +82,10 @@ def upload(p: Project) -> None:
         log("  thumbnail set (upload thumbnail_2/3 in Studio -> Test & Compare)")
     except HttpError as e:
         log(f"  thumbnail failed (is your channel phone-verified?): {e.reason}")
+    if not p.path("captions.srt").exists():  # GoMotion burns subtitles into the video
+        log("NOW: open YouTube Studio, watch it once, then set it to Public (or schedule it).")
+        log(f"Pinned comment idea: {meta['pinned_comment']}")
+        return
     try:
         yt.captions().insert(
             part="snippet",
