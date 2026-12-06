@@ -66,8 +66,6 @@ That night, Churchill went on the radio and offered the Soviets Britain's suppor
 
 That is the alliance in one sentence. Britain did not trust Stalin. It needed him.
 
-[ON SCREEN: Montage: Stalingrad ruins, Soviet tanks at Kursk, endless columns of infantry.]
-
 [ON SCREEN: Arctic convoy footage. Ships iced over, heavy seas. Map: routes from Britain and Iceland to Murmansk and Archangel.]
 
 Britain backed the promise with ships. Convoys sailed through the Arctic to Murmansk and Archangel, carrying tanks, aircraft and supplies, under constant attack from German submarines and aircraft. In July 1942, convoy PQ 17 was ordered to scatter and was torn apart.
@@ -118,11 +116,11 @@ And yet Churchill also bargained with him. In October 1944, in Moscow, Churchill
 
 Churchill later called it a "naughty document". It shows how he thought. He was trying to draw lines with Stalin before the Red Army drew them for him.
 
-[ON SCREEN: Yalta, February 1945. Archive footage of the three leaders. Roosevelt visibly ill.]
-
 [ON SCREEN: Two flags side by side: the Polish government in London, and the Soviet-backed government in Lublin.]
 
 By the start of 1945, there were two Polish governments. One was in London, recognised by Britain. The other was the Soviet-sponsored Provisional Government, which Moscow recognised in January 1945 and which sat in Poland, behind the Red Army.
+
+[ON SCREEN: Yalta, February 1945. Archive footage of the three leaders. Roosevelt visibly ill.]
 
 In February 1945, at Yalta, the Big Three tried to settle Poland for good. Stalin agreed that Poland would hold free and unfettered elections. On paper, it looked like a deal.
 
