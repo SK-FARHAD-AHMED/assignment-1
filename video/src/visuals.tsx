@@ -179,6 +179,6 @@ export const ARCHIVE: Record<number, ArchiveSpec> = {
   67: { key: "trinity", caption: "Trinity test, New Mexico, 16 July 1945", until: 0.55 },
   68: { key: "attlee", caption: "Clement Attlee", until: 0.5, pan: "in" },
   75: { key: "trinity", caption: "Trinity test, 16 July 1945" },
-  77: { key: "fulton", caption: "Truman and Churchill, March 1946", until: 0.6, pan: "in" },
+  77: { key: "fulton", caption: "Truman and Churchill on the way to Fulton, March 1946", until: 0.6, pan: "in" },
   78: { key: "airlift", caption: "The Berlin Airlift, 1948–49" },
 };

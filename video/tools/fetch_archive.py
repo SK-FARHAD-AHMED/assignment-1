@@ -71,13 +71,16 @@ def main():
             except RateLimited:
                 print(f"RATELIM {key}: skipped for now", flush=True); continue
         else:
-            base = ii["url"].replace("/wikipedia/commons/", "/wikipedia/commons/transcoded/")
-            name = os.path.basename(urllib.parse.urlparse(ii["url"]).path)
+            q3 = {"action": "query", "format": "json", "titles": f["title"], "prop": "videoinfo", "viprop": "derivatives"}
+            vi = next(iter(fetch(API + "?" + urllib.parse.urlencode(q3))["query"]["pages"].values()))["videoinfo"][0]
+            # Prefer the largest WebM transcode no taller than 720p.
+            ders = sorted((d for d in vi.get("derivatives", []) if "webm" in d.get("type", "") and 0 < int(d.get("height") or 0) <= 720),
+                          key=lambda d: -int(d["height"]))
             data, ext = None, ".webm"
-            for res in ("720p.vp9.webm", "720p.webm", "480p.vp9.webm", "480p.webm"):
+            for d in ders:
                 try:
-                    data = fetch(f"{base}/{name}.{res}", binary=True); break
-                except urllib.error.HTTPError:
+                    data = fetch(d["src"], binary=True); break
+                except (urllib.error.HTTPError, RateLimited):
                     continue
             if data is None:
                 print(f"NO TRANSCODE {key}"); continue
