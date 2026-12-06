@@ -1,0 +1,5 @@
+# regenerable: rebuild with the skill scripts (see README in the skill)
+audio/
+out/
+assets/prep/
+assets/data/

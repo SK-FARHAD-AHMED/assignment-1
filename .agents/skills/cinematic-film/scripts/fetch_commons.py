@@ -17,7 +17,7 @@ credit and licence yourself from the archive's record page (Library of Congress,
 
 Search tips: Commons search matches file names and descriptions, so search the archive's words
 ("first flight", "Kitty Hawk 1903"), then open the category of a good hit to see its siblings.
-Large originals are fetched as 3200 px renders, which is more than a print on screen ever needs.
+Large originals are fetched as 1920 px renders (a standard Commons thumbnail size), which is more than a print on screen ever needs.
 """
 import argparse
 import html
@@ -62,7 +62,7 @@ def info(page):
             "desc": g("ImageDescription")[:160]}
 
 
-IIPROP = dict(prop="imageinfo", iiprop="url|size|mime|extmetadata", iiurlwidth=3200)
+IIPROP = dict(prop="imageinfo", iiprop="url|size|mime|extmetadata", iiurlwidth=1920)
 
 
 def show(pages):
@@ -113,17 +113,18 @@ def cmd_get(a):
             ok = bool(FREE.search(d["license"] or ""))
             if not ok and not a.allow_nonfree:
                 print(f"{p['id']}: REFUSED, licence {d['license']!r} is not free ({d['source']})"); refused += 1; continue
-            url = d["thumb"] if d["thumb"] and (d["w"] or 0) > 3200 and "svg" not in (d["mime"] or "") else d["url"]
+            url = d["thumb"] if d["thumb"] and (d["w"] or 0) > 1920 and "svg" not in (d["mime"] or "") else d["url"]
             if "svg" in (d["mime"] or ""):
                 url = d["thumb"]
             ext = pathlib.Path(urllib.parse.urlparse(url).path).suffix.lower() or ".jpg"
             fname = p["file"] if have and not a.force else f"{p['id']}_{re.sub(r'[^A-Za-z0-9]+', '_', title[5:].rsplit('.', 1)[0])[:48]}{ext}"
-            if not have or a.force:
+            if (not have or a.force) and not ((dst_dir / fname).exists() and (dst_dir / fname).stat().st_size and not a.force):
                 download(url, dst_dir / fname)   # an existing file only gets its credit and licence filled in
             p.update(file=fname, source=d["source"], credit=p.get("credit") or d["credit"], license=d["license"],
                      license_url=d["license_url"], date=d["date"], license_ok=ok)
             print(f"{p['id']}: {fname}  [{d['license']}]  {p['credit'][:50]}")
-            time.sleep(0.5)
+            (proj / "photos.json").write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n")   # keep progress if a later request fails
+            time.sleep(2)
         elif p.get("url"):
             ext = pathlib.Path(urllib.parse.urlparse(p["url"]).path).suffix.lower() or ".jpg"
             fname = f"{p['id']}{ext}"

@@ -1,5 +1,151 @@
 {
- "grade": "natural",
- "photos": [],
- "recreations": []
+ "grade": "bw",
+ "photos": [
+  {
+   "id": "P01",
+   "what": "Col. Paul Tibbets waves from the Enola Gay, Aug 6 1945",
+   "kind": "photo",
+   "commons": "File:Enola Gay B-29.jpg",
+   "file": "P01_Enola_Gay_B_29.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Enola_Gay_B-29.jpg",
+   "credit": "Us Department of Defense",
+   "license": "Public domain",
+   "license_url": "",
+   "date": "1945-08-06",
+   "license_ok": true
+  },
+  {
+   "id": "P02",
+   "what": "Atomic cloud over Hiroshima, Aug 6 1945",
+   "kind": "photo",
+   "commons": "File:Atomic cloud over Hiroshima.jpg",
+   "file": "P02_Atomic_cloud_over_Hiroshima.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Atomic_cloud_over_Hiroshima.jpg",
+   "credit": "George R. Caron",
+   "license": "Public domain",
+   "license_url": "",
+   "date": "1945-08-06",
+   "license_ok": true
+  },
+  {
+   "id": "P03",
+   "what": "Trinity test, Jul 16 1945",
+   "kind": "photo",
+   "commons": "File:Trinity Detonation T&B (cropped).jpg",
+   "file": "P03_Trinity_Detonation_T_B_cropped_.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Trinity_Detonation_T%26B_(cropped).jpg",
+   "credit": "United States Department of Energy",
+   "license": "Public domain",
+   "license_url": "",
+   "date": "1945-07-16",
+   "license_ok": true
+  },
+  {
+   "id": "P04",
+   "what": "Little Boy on its trailer cradle, Tinian, Aug 1945",
+   "kind": "photo",
+   "commons": "File:Atombombe Little Boy 2.jpg",
+   "file": "P04_Atombombe_Little_Boy_2.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Atombombe_Little_Boy_2.jpg",
+   "credit": "Unknown authorUnknown author",
+   "license": "Public domain",
+   "license_url": "",
+   "date": "1945-08",
+   "license_ok": true
+  },
+  {
+   "id": "P05",
+   "what": "Hiroshima ruins, aerial view, Aug 1945",
+   "kind": "photo",
+   "commons": "File:Hiroshima aerial view after atomic bomb 8-1945.jpeg",
+   "file": "P05_Hiroshima_aerial_view_after_atomic_bomb_8_1945.jpeg",
+   "source": "https://commons.wikimedia.org/wiki/File:Hiroshima_aerial_view_after_atomic_bomb_8-1945.jpeg",
+   "credit": "U.S. Navy (The image is part of a scrapbook assembled by Commander Francis N. Gilreath during his service as Flag Secretary and Aide to Rear Admiral Alfred E. Montgomery)",
+   "license": "Public domain",
+   "license_url": "",
+   "date": "1945-08",
+   "license_ok": true
+  },
+  {
+   "id": "P06",
+   "what": "Panorama of Hiroshima ruins, Oct 1945 (Hayashi Shigeo)",
+   "kind": "photo",
+   "commons": "File:Panoramatic Photo of Hiroshima ruined by Atomic Bombing - October 1945 - Hayashi Shigeo.png",
+   "file": "P06_Panoramatic_Photo_of_Hiroshima_ruined_by_Atomic_.png",
+   "source": "https://commons.wikimedia.org/wiki/File:Panoramatic_Photo_of_Hiroshima_ruined_by_Atomic_Bombing_-_October_1945_-_Hayashi_Shigeo.png",
+   "credit": "Hayashi Shigeo",
+   "license": "Public domain",
+   "license_url": "",
+   "date": "1945-10",
+   "license_ok": true
+  },
+  {
+   "id": "P07",
+   "what": "Bockscar tail marking, Aug 9 1945",
+   "kind": "photo",
+   "commons": "File:Bockscar triangle N tail marking.jpg",
+   "file": "P07_Bockscar_triangle_N_tail_marking.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Bockscar_triangle_N_tail_marking.jpg",
+   "credit": "U.S. government",
+   "license": "Public domain",
+   "license_url": "",
+   "date": "1945-08-09",
+   "license_ok": true
+  },
+  {
+   "id": "P08",
+   "what": "Atomic cloud over Nagasaki, Aug 9 1945 (Charles Levy)",
+   "kind": "photo",
+   "commons": "File:Nagasakibomb.jpg",
+   "file": "P08_Nagasakibomb.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Nagasakibomb.jpg",
+   "credit": "Charles Levy",
+   "license": "Public domain",
+   "license_url": "",
+   "date": "9 August 1945date QS:P571,+1945-08-09T00:00:00Z/11",
+   "license_ok": true
+  },
+  {
+   "id": "P09",
+   "what": "Japanese civilians listening to the surrender broadcast, Aug 15 1945",
+   "kind": "photo",
+   "commons": "File:Japanese civilians listening to the surrender broadcast.jpg",
+   "file": "P09_Japanese_civilians_listening_to_the_surrender_br.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Japanese_civilians_listening_to_the_surrender_broadcast.jpg",
+   "credit": "(Unknown)",
+   "license": "Public domain",
+   "license_url": "",
+   "date": "Taken on 15 August 1945",
+   "license_ok": true
+  },
+  {
+   "id": "P10",
+   "what": "Surrender of Japan aboard USS Missouri, Sep 2 1945",
+   "kind": "photo",
+   "commons": "File:Surrender of Japan - USS Missouri (restored).jpg",
+   "file": "P10_Surrender_of_Japan_USS_Missouri_restored_.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Surrender_of_Japan_-_USS_Missouri_(restored).jpg",
+   "credit": "Army Signal Corps",
+   "license": "Public domain",
+   "license_url": "",
+   "date": "1945-09-02",
+   "license_ok": true
+  },
+  {
+   "id": "P11",
+   "what": "Hiroshima Peace Memorial (Genbaku Dome), 2024",
+   "kind": "photo",
+   "commons": "File:Hiroshima Peace Memorial (Genbaku Dome), 20240817 0823 4200.jpg",
+   "file": "P11_Hiroshima_Peace_Memorial_Genbaku_Dome_20240817_0.jpg",
+   "source": "https://commons.wikimedia.org/wiki/File:Hiroshima_Peace_Memorial_(Genbaku_Dome),_20240817_0823_4200.jpg",
+   "credit": "Jakub Hałun",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0",
+   "date": "2024-08-17 08:22:59",
+   "license_ok": true
+  }
+ ],
+ "recreations": [
+  "Potsdam Declaration, Jul 26, 1945: the sentence shown ('The alternative for Japan is prompt and utter destruction.') is quoted from the declaration; the page is typeset in code."
+ ]
 }
