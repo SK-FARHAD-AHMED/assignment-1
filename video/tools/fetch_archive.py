@@ -53,6 +53,13 @@ def main():
             print(f"SKIP {key}: licence {lic!r}"); continue
         if f["kind"] == "photo":
             url = ii.get("thumburl") or ii["url"]
+            if "/thumb/" not in url:
+                # Small originals are heavily rate-limited; ask for the largest standard thumbnail below full size.
+                step = next((w for w in (960, 500, 330, 250) if w < ii.get("width", 0)), None)
+                if step:
+                    q2 = dict(q, iiurlwidth=step)
+                    ii2 = next(iter(fetch(API + "?" + urllib.parse.urlencode(q2))["query"]["pages"].values()))["imageinfo"][0]
+                    url = ii2.get("thumburl") or url
             ext = os.path.splitext(urllib.parse.urlparse(url).path)[1].lower() or ".jpg"
             data = fetch(url, binary=True)
         else:
