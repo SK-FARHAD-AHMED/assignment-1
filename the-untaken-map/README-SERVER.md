@@ -93,17 +93,19 @@ The YouTube line is the next step. If a line says FAIL, it tells you why; fix it
 
 💡 If a key ever leaks, delete it in GoMotion (API & MCP) or the Anthropic console, create a new one, and repeat Step 6. Nothing else needs to change.
 
-## Step 7: YouTube login (once, on your laptop)
-The server has no web browser, so you log in on your laptop and copy the login file to the server.
-1. Google Cloud setup: follow README.md step 5. Then on the **OAuth consent screen**, click **Publish app → In production**. Otherwise the login expires every 7 days. When you log in, Google shows an "unverified app" warning; that's normal for your own private tool. Click **Advanced → Continue**.
-2. On your laptop, install Python from python.org (tick **"Add python.exe to PATH"**). Then, in Terminal, inside the `the-untaken-map` folder, run:
+## Step 7: YouTube login (once, done on the server)
+1. Google Cloud setup: follow README.md step 5 to download the OAuth file (**Desktop app**). Then on the **OAuth consent screen**, click **Publish app → In production**. Otherwise the login expires every 7 days.
+2. On your laptop, send the file to the server (use your own path):
    ```
-   pip install -r requirements.txt
-   python run.py youtube-login
+   scp "C:\Users\YOU\Downloads\client_secret_XXXX.json" root@YOUR_IP:/root/the-untaken-map/secrets/client_secret.json
    ```
-   A browser opens. Log in with the Google account that owns the channel.
-3. In WinSCP, drag `secrets\token.json` from your laptop into `/root/the-untaken-map/secrets/` on the server. Then **delete** the copy on your laptop.
-4. On the server, run `.venv/bin/python run.py check`. All three lines should say OK.
+3. Connect with a login tunnel:
+   ```
+   ssh -L 8765:localhost:8765 root@YOUR_IP
+   cd the-untaken-map && .venv/bin/python run.py youtube-login
+   ```
+   Copy the long link it prints, open it in your laptop browser, and log in with the Google account that owns the channel. You'll see an "unverified app" warning; that's normal for your own private tool. Click **Advanced → Continue**, then allow access. The page says "Done!".
+4. Run `.venv/bin/python run.py check`. All three lines should say OK. The login file never leaves the server.
 
 ---
 

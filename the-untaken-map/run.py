@@ -13,7 +13,7 @@
   python run.py list                                           all videos and their status
   python run.py costs                                          spend this month + GoMotion credits
   python run.py cleanup                                        delete video files already uploaded
-  python run.py youtube-login                                  one-time YouTube login (on your laptop)
+  python run.py youtube-login                                  one-time YouTube login (see README-SERVER step 7)
   python run.py check                                          test all keys and connections
 """
 from __future__ import annotations
@@ -141,7 +141,7 @@ def cmd_check(_):
         except (gomotion.GoMotionError, SystemExit) as e:
             ok = False; print(f"FAIL ({e})")
     tok = SECRETS / "token.json"
-    print(f"YouTube login {'OK' if tok.exists() else 'NOT YET (README-SERVER step 6)'}")
+    print(f"YouTube login {'OK' if tok.exists() else 'NOT YET (README-SERVER step 7)'}")
     print("All good!" if ok else "Fix the FAIL lines above, then run check again.")
 
 

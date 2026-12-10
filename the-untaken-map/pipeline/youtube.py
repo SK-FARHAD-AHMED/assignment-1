@@ -9,6 +9,9 @@ Comments: Claude drafts replies into data/comment_drafts.json. You set
 """
 from __future__ import annotations
 
+import os
+import sys
+
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
@@ -37,9 +40,19 @@ def service():
             secret = SECRETS / "client_secret.json"
             if not secret.exists():
                 raise SystemExit("Missing secrets/client_secret.json - see README step 5.")
-            creds = InstalledAppFlow.from_client_secrets_file(str(secret), SCOPES).run_local_server(port=0)
+            flow = InstalledAppFlow.from_client_secrets_file(str(secret), SCOPES)
+            if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
+                # Server with no browser: connect with `ssh -L 8765:localhost:8765 root@IP`
+                # and open the printed link in your laptop's browser.
+                creds = flow.run_local_server(
+                    port=8765, open_browser=False,
+                    authorization_prompt_message="\nOpen this link in your LAPTOP browser:\n\n{url}\n",
+                    success_message="Done! You can close this tab and go back to the terminal.")
+            else:
+                creds = flow.run_local_server(port=0)
         SECRETS.mkdir(exist_ok=True)
         token.write_text(creds.to_json(), encoding="utf-8")
+        os.chmod(token, 0o600)
     return build("youtube", "v3", credentials=creds)
 
 

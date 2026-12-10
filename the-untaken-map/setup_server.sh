@@ -36,7 +36,7 @@ mkdir -p secrets data projects logs
 # Only this user may read the keys and the YouTube login.
 chmod 600 .env
 chmod 700 secrets
-[ -f secrets/token.json ] || echo "   Missing secrets/token.json - run 'python run.py youtube-login' on your laptop and upload it (README-SERVER step 6)"
+[ -f secrets/token.json ] || echo "   Missing secrets/token.json - do the YouTube login (README-SERVER step 7)"
 
 echo "== 4/4 Scheduling automatic runs"
 # flock stops two runs from overlapping (a GoMotion render can take over an hour).
