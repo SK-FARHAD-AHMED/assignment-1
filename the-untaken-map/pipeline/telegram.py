@@ -175,6 +175,7 @@ HELP = """🤖 <b>The Untaken Map bot</b>
 /competitors - what works on similar channels
 /credits - money spent this month + GoMotion credits
 /check - test all connections
+/update - install the newest version of the program
 /cancel - cancel a pending edit"""
 
 
@@ -296,6 +297,11 @@ def on_text(text: str, state: dict) -> None:
         send(f"<pre>{esc(competitors.report(competitors.load(fresh=False)))}</pre>")
     elif cmd == "/credits":
         send(f"<pre>{esc(capture(['costs']))}</pre>")
+    elif cmd == "/update":
+        send("⬇️ Downloading the newest version of the program... (1-2 minutes)")
+        (ROOT / "logs").mkdir(exist_ok=True)
+        subprocess.Popen(["bash", str(ROOT / "update.sh")], cwd=ROOT, start_new_session=True,
+                         stdout=open(ROOT / "logs" / "update.log", "a"), stderr=subprocess.STDOUT)
     elif cmd == "/check":
         send(f"<pre>{esc(capture(['check']))}</pre>")
     elif waiting and not text.startswith("/"):
