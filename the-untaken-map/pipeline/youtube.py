@@ -15,10 +15,12 @@ import sys
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
+from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 
+from . import telegram
 from .common import DATA, SECRETS, Project, config, log, read_json, write_json
 from .llm import ask
 from .prompts import channel_brief
@@ -33,13 +35,20 @@ DRAFTS = DATA / "comment_drafts.json"
 def service():
     token = SECRETS / "token.json"
     creds = Credentials.from_authorized_user_file(str(token), SCOPES) if token.exists() else None
+    secret_used = False
     if not creds or not creds.valid:
         if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
+            try:
+                creds.refresh(Request())
+            except RefreshError:
+                raise SystemExit("YouTube login expired. Redo the 1-minute login: ssh -L 8765:localhost:8765 "
+                                 "root@YOUR_IP, then: cd the-untaken-map && rm secrets/token.json && "
+                                 ".venv/bin/python run.py youtube-login") from None
         else:
             secret = SECRETS / "client_secret.json"
             if not secret.exists():
                 raise SystemExit("Missing secrets/client_secret.json - see README step 5.")
+            secret_used = True
             flow = InstalledAppFlow.from_client_secrets_file(str(secret), SCOPES)
             if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
                 # Server with no browser: connect with `ssh -L 8765:localhost:8765 root@IP`
@@ -53,6 +62,8 @@ def service():
         SECRETS.mkdir(exist_ok=True)
         token.write_text(creds.to_json(), encoding="utf-8")
         os.chmod(token, 0o600)
+        if not creds.refresh_token or not (SECRETS / "youtube_login_time").exists() or secret_used:
+            telegram.mark_youtube_login()
     return build("youtube", "v3", credentials=creds)
 
 
@@ -98,6 +109,7 @@ def upload(p: Project) -> None:
     if not p.path("captions.srt").exists():  # GoMotion burns subtitles into the video
         log("NOW: open YouTube Studio, watch it once, then set it to Public (or schedule it).")
         log(f"Pinned comment idea: {meta['pinned_comment']}")
+        telegram.send_uploaded(p, vid, meta.get("pinned_comment", ""))
         return
     try:
         yt.captions().insert(
@@ -110,6 +122,7 @@ def upload(p: Project) -> None:
         log(f"  captions failed: {e.reason}")
     log("NOW: open YouTube Studio, watch it once, then set it to Public (or schedule it).")
     log(f"Pinned comment idea: {meta['pinned_comment']}")
+    telegram.send_uploaded(p, vid, meta.get("pinned_comment", ""))
 
 
 # ---------------- comments ----------------
@@ -176,6 +189,7 @@ COMMENTS:
     )
     by_id = {c["comment_id"]: c for c in fresh}
     auto = config()["comments"]["auto_post_simple"]
+    first_new = len(drafts)
     for r in result["replies"]:
         if r["comment_id"] not in by_id:
             continue
@@ -183,7 +197,20 @@ COMMENTS:
                        "approved": bool(auto and r["kind"] == "simple"), "posted": False})
     write_json(DRAFTS, drafts)
     log(f"Drafted {len(result['replies'])} replies -> {DRAFTS}")
+    telegram.send_comments(list(enumerate(drafts))[first_new:])
     log('Set "approved": true on replies you want to send, then run: python run.py comments-post')
+
+
+def _post(yt, d: dict) -> bool:
+    try:
+        yt.comments().insert(part="snippet", body={"snippet": {
+            "parentId": d["comment_id"], "textOriginal": d["reply"]}}).execute()
+        d["posted"] = True
+        log(f"  replied to {d['author']}")
+        return True
+    except HttpError as e:
+        log(f"  failed for {d['author']}: {e.reason}")
+        return False
 
 
 def post_replies() -> None:
@@ -194,11 +221,27 @@ def post_replies() -> None:
         return
     yt = service()
     for d in todo:
-        try:
-            yt.comments().insert(part="snippet", body={"snippet": {
-                "parentId": d["comment_id"], "textOriginal": d["reply"]}}).execute()
-            d["posted"] = True
-            log(f"  replied to {d['author']}")
-        except HttpError as e:
-            log(f"  failed for {d['author']}: {e.reason}")
+        _post(yt, d)
+    write_json(DRAFTS, drafts)
+
+
+def post_one(idx: int, text: str | None = None) -> None:
+    """Post one drafted reply (used by the phone buttons). Optionally with your own text."""
+    drafts = read_json(DRAFTS, [])
+    d = drafts[idx]
+    if d.get("posted"):
+        raise SystemExit("Already posted.")
+    if text:
+        d["reply"] = text
+    d["approved"] = True
+    ok = _post(service(), d)
+    write_json(DRAFTS, drafts)
+    if not ok:
+        raise SystemExit(f"YouTube refused the reply to {d['author']} (comment deleted?).")
+
+
+def skip_one(idx: int) -> None:
+    drafts = read_json(DRAFTS, [])
+    drafts[idx]["skipped"] = True
+    drafts[idx]["approved"] = False
     write_json(DRAFTS, drafts)

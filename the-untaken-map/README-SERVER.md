@@ -109,17 +109,29 @@ The YouTube line is the next step. If a line says FAIL, it tells you why; fix it
 
 ---
 
-## Your weekly routine (about 1 hour per video)
-Connect (`ssh root@YOUR_IP`), then:
+## Step 8: Approve from your phone (Telegram, optional but recommended)
+1. In Telegram, open **@BotFather** → send `/newbot` → give it a name (`Untaken Map Studio`) and a username ending in `bot`. BotFather replies with a **token**. It's secret: don't screenshot or share it.
+2. On the server: `nano .env`, and at the bottom add `TELEGRAM_BOT_TOKEN=` followed by the token. Save with Ctrl+O, Enter, Ctrl+X.
+3. Run `.venv/bin/python run.py telegram-link`, then tap **START** on your bot in Telegram. It says "Linked".
+4. Run `bash setup_server.sh` again. This starts the bot as a service that runs all the time.
+5. In Telegram, send `/check`. All lines should say OK.
+
+From now on the bot messages you with buttons at every step. Commands: `/status`, `/find`, `/topics`, `/competitors`, `/credits`, `/check`.
+
+---
+
+## Your weekly routine (with Telegram: all from your phone)
+- **Monday morning:** 10 topic ideas arrive, based on what works on your competitors' channels right now. Tap **Approve** on one (or send `/find` any time).
+- **About 30 minutes later:** the script and the fact-check arrive as files. Read them, then tap **Approve** or **Ask for changes** and type what to change.
+- **About 1–1.5 hours later:** the thumbnails arrive. Tap **Upload**. You get a YouTube Studio link: watch the video once and press **Publish**.
+- **Daily:** new comments arrive with a drafted reply. Tap **Post**, **Edit** or **Skip**.
+- **Every 7 days:** the bot reminds you to redo the 1-minute YouTube login (until the Google app is published).
+
+Without Telegram, the same steps work with commands on the server:
 ```
 cd /root/the-untaken-map && source .venv/bin/activate
-python run.py find-topics        # once a week
-python run.py topics             # read the ideas
-python run.py approve 4          # pick one; the server writes the script within 2 hours
-python run.py list               # see what's waiting for you
+python run.py find-topics ; python run.py topics ; python run.py approve 4
+python run.py list ; python run.py approve-script <name> ; python run.py upload <name>
 ```
-- **Review the script:** in WinSCP, open `projects/<name>/script.md` and `factcheck.md`. Double-click to edit and fix problems, then run `python run.py approve-script <name>`.
-- The server orders the GoMotion video, waits about 1 hour, and makes thumbnails. Then run `python run.py upload <name>`. The video goes up as **private**; watch it in YouTube Studio and publish.
-- **Comments:** every morning the server drafts replies into `data/comment_drafts.json`. Set `"approved": true` on the good ones, then run `python run.py comments-post`.
 
 Logs are in `logs/`. If something failed, run the same command again. Finished steps are never repeated or paid twice.

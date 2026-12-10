@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 
+from . import telegram
 from .common import Project, config, log, write_json, write_text, read_json
 from .llm import ask
 from .prompts import channel_brief, style_guide
@@ -196,14 +197,64 @@ DOSSIER:
     return report
 
 
+def verdict(report: str) -> str:
+    """The one-line verdict under '## Verdict' in factcheck.md."""
+    lines = [l.strip() for l in report.splitlines() if l.strip()]
+    for i, l in enumerate(lines):
+        if l.lower().startswith("## verdict") and i + 1 < len(lines):
+            return lines[i + 1]
+    return "see factcheck.md"
+
+
 def run(p: Project) -> None:
     dossier = make_dossier(p)
     outline = make_outline(p, dossier)
     script = make_script(p, dossier, outline)
     report = make_factcheck(p, script, dossier)
-    verdict = report.split("\n", 3)[1:3]
     p.set_status(script_ready=True)
     log("Script stage done.")
-    log(f"  Fact-check: {' '.join(verdict).strip()}")
+    log(f"  Fact-check: {verdict(report)}")
     log(f"  NOW: read {p.path('script.md')} and {p.path('factcheck.md')}, edit the script if needed,")
     log(f"  then run:  python run.py approve-script {p.slug}")
+    telegram.send_script(p, verdict(report))
+
+
+def revise(p: Project, notes: str) -> None:
+    """Rewrite the script following your notes, then fact-check it again."""
+    if p.status.get("script_approved"):
+        raise SystemExit("This script is already approved and the video is being made - too late to change it.")
+    cfg = config()
+    old = p.path("script.md").read_text(encoding="utf-8")
+    n = len(list(p.dir.glob("script_v*.md"))) + 1
+    write_text(p.path(f"script_v{n}.md"), old)  # keep every earlier version
+    dossier = p.path("research.md").read_text(encoding="utf-8")
+    log("Revising the script with your notes...")
+    new = ask(
+        f"""{channel_brief()}
+
+{style_guide()}
+
+The creator of the channel reviewed this documentary script and wants changes.
+Apply their notes faithfully. Keep everything they did not ask to change.
+Keep the length between {cfg['script']['min_words']} and {cfg['script']['max_words']} words.
+Same format: plain narration paragraphs, chapter titles on lines starting with "## ".
+New facts may come ONLY from the dossier. Output only the full revised script.
+
+CREATOR'S NOTES:
+{notes}
+
+CURRENT SCRIPT:
+{old}
+
+DOSSIER:
+{dossier}""",
+        effort=cfg["claude"]["effort_script"],
+        label="script revision",
+    )
+    new = re.sub(r"\[(music|sfx|pause)[^\]]*\]", "", new, flags=re.I)
+    write_text(p.path("script.md"), new.strip() + "\n")
+    p.path("factcheck.md").unlink(missing_ok=True)
+    report = make_factcheck(p, new, dossier)
+    p.set_status(script_ready=True, script_approved=False)
+    log(f"Revised: {word_count(new)} words. Fact-check: {verdict(report)}")
+    telegram.send_script(p, verdict(report))

@@ -15,13 +15,18 @@
   python run.py cleanup                                        delete video files already uploaded
   python run.py youtube-login                                  one-time YouTube login (see README-SERVER step 7)
   python run.py check                                          test all keys and connections
+  python run.py competitors                                    what works on competitor channels now
+  python run.py revise <slug> --notes "..."                    rewrite the script with your notes
+  python run.py telegram-link                                  connect your phone (Telegram)
+  python run.py bot                                            run the Telegram bot (a service does this)
 """
 from __future__ import annotations
 
 import argparse
 import sys
 
-from pipeline import assemble, gomotion, package, research, script, visuals, voice, youtube
+from pipeline import (assemble, competitors, gomotion, package, research, script, telegram, visuals,
+                      voice, youtube)
 from pipeline.common import Project, all_projects, config, log, month_spend
 from pipeline.llm import ClaudeError
 
@@ -38,25 +43,13 @@ def cmd_topics(_):
 
 
 def cmd_approve(a):
-    topics = research.load_topics()
-    t = next((t for t in topics if t["id"] == a.id), None)
-    if not t:
-        sys.exit(f"No topic #{a.id}")
-    if a.title:
-        t["title"] = a.title
-    t["status"] = "approved"
-    research.save_topics(topics)
-    p = Project.create(t)
+    p = research.approve_topic(a.id, a.title)
     log(f"Approved. Project folder: {p.dir}")
     log(f"Next: python run.py write {p.slug}   (or let `auto` do it)")
 
 
 def cmd_reject(a):
-    topics = research.load_topics()
-    for t in topics:
-        if t["id"] == a.id:
-            t["status"] = "rejected"
-    research.save_topics(topics)
+    research.reject_topic(a.id)
     log(f"Rejected #{a.id}")
 
 
@@ -78,21 +71,36 @@ def cmd_produce(a):
         assemble.run(p)
     package.run(p)
     log(f"Ready for upload: python run.py upload {p.slug}")
+    telegram.send_produced(p)
 
 
 def cmd_auto(_):
-    """Safe to run on a schedule: never skips a human approval step."""
-    for p in all_projects():
-        st = p.status
-        try:
-            if not st.get("script_ready"):
-                log(f"== {p.slug}: writing script")
-                script.run(p)
-            elif st.get("script_approved") and not st.get("produced"):
-                log(f"== {p.slug}: producing video")
-                cmd_produce(argparse.Namespace(slug=p.slug))
-        except (ClaudeError, RuntimeError, SystemExit) as e:
-            log(f"!! {p.slug} failed: {e}")
+    """Safe to run on a schedule: never skips a human approval step.
+    Repeats until there is nothing left to do, so work you approve while it
+    runs is picked up straight away. A video that fails is not retried until
+    the next scheduled run (so one problem never spams you)."""
+    failed: set[str] = set()
+    for _ in range(10):
+        did = False
+        for p in all_projects():
+            if p.slug in failed:
+                continue
+            st = p.status
+            try:
+                if not st.get("script_ready"):
+                    log(f"== {p.slug}: writing script")
+                    did = True
+                    script.run(p)
+                elif st.get("script_approved") and not st.get("produced"):
+                    log(f"== {p.slug}: producing video")
+                    did = True
+                    cmd_produce(argparse.Namespace(slug=p.slug))
+            except (ClaudeError, RuntimeError, SystemExit) as e:
+                failed.add(p.slug)
+                log(f"!! {p.slug} failed: {e}")
+                telegram.error(f"Video '{p.topic['title']}'", e)
+        if not did:
+            break
 
 
 def cmd_list(_):
@@ -142,6 +150,15 @@ def cmd_check(_):
             ok = False; print(f"FAIL ({e})")
     tok = SECRETS / "token.json"
     print(f"YouTube login {'OK' if tok.exists() else 'NOT YET (README-SERVER step 7)'}")
+    if os.environ.get("TELEGRAM_BOT_TOKEN"):
+        print(f"Telegram bot {mask(os.environ['TELEGRAM_BOT_TOKEN'])}", end="  ")
+        try:
+            name = telegram.api("getMe")["username"]
+            print(f"OK - @{name}" + ("" if telegram.enabled() else "  (not linked: run telegram-link)"))
+        except RuntimeError as e:
+            ok = False; print(f"FAIL ({e})")
+    else:
+        print("Telegram     not set up (optional - README-SERVER step 8)")
     print("All good!" if ok else "Fix the FAIL lines above, then run check again.")
 
 
@@ -186,7 +203,9 @@ def main():
     s = sub.add_parser("reject"); s.add_argument("id", type=int)
     for name in ("write", "approve-script", "produce", "upload"):
         sub.add_parser(name).add_argument("slug")
-    for name in ("auto", "comments-draft", "comments-post", "list", "costs", "cleanup", "youtube-login", "check"):
+    s = sub.add_parser("revise"); s.add_argument("slug"); s.add_argument("--notes", required=True)
+    for name in ("auto", "comments-draft", "comments-post", "list", "costs", "cleanup", "youtube-login", "check",
+                 "competitors", "telegram-link", "bot"):
         sub.add_parser(name)
     a = ap.parse_args()
 
@@ -207,11 +226,27 @@ def main():
         "cleanup": cmd_cleanup,
         "check": cmd_check,
         "youtube-login": lambda a: (youtube.service(), log("Logged in. secrets/token.json saved.")),
+        "competitors": lambda a: print(competitors.report(competitors.refresh(), top=20)),
+        "revise": lambda a: script.revise(Project(a.slug), a.notes),
+        "telegram-link": lambda a: telegram.link(),
+        "bot": lambda a: telegram.run_bot(),
     }
+    # Jobs that usually run unattended report failures to your phone.
+    unattended = {"find-topics", "write", "revise", "produce", "upload", "comments-draft"}
     try:
         actions[a.cmd](a)
     except ClaudeError as e:
+        if a.cmd in unattended:
+            telegram.error(a.cmd, e)
         sys.exit(f"Stopped: {e}")
+    except SystemExit as e:
+        if a.cmd in unattended and e.code not in (0, None):
+            telegram.error(a.cmd, e.code)
+        raise
+    except Exception as e:
+        if a.cmd in unattended:
+            telegram.error(a.cmd, f"{type(e).__name__}: {e}")
+        raise
 
 
 if __name__ == "__main__":

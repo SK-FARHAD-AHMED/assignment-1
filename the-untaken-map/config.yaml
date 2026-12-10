@@ -86,6 +86,9 @@ youtube:
   # (YouTube's "altered or synthetic content" disclosure).
   contains_synthetic_media: false
   made_for_kids: false
+  # Google "test" apps must log in again every 7 days. The phone bot reminds you.
+  # Set to 0 once the Google app is "In production".
+  login_expires_days: 7
 
 comments:
   # false = Claude only drafts replies; you approve them in data/comment_drafts.json
@@ -94,6 +97,12 @@ comments:
   max_comments_per_run: 50
 
 # Competitor titles - the researcher learns the patterns but must NOT copy topics.
+# Channels checked before every topic search (live views, outlier videos).
+competitors:
+  channels: ["@okeanoshistory", "@bankrolledhistory", "@border_dossier", "@ironvault0"]
+  videos_per_channel: 30
+
+# Backup list, used only if the live competitor check is unavailable.
 competitor_titles:
   - "The Real Reason Castro Never Tried to Retake Guantanamo Bay from America"
   - "The Real Reason Canada Never Became Part of the United States"

@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import datetime as dt
 
-from .common import DATA, all_projects, config, log, read_json, write_json
+from . import competitors, telegram
+from .common import DATA, Project, all_projects, config, log, read_json, write_json
 from .llm import ask
 from .prompts import channel_brief
 
@@ -57,6 +58,8 @@ def find_topics(count: int = 10, focus: str = "") -> list[dict]:
     cfg = config()
     existing = load_topics()
     used = [t["title"] for t in existing] + [p.topic["title"] for p in all_projects()]
+    log("Checking competitor channels...")
+    comp = competitors.load(fresh=True)
 
     notes = ask(
         f"""{channel_brief()}
@@ -71,8 +74,7 @@ Look for:
 - Search interest: check what people ask on Reddit (r/AskHistorians, r/geopolitics,
   r/history) and in news.
 
-Competitor titles (learn from the pattern, but do NOT propose the same topics):
-{chr(10).join('- ' + t for t in cfg['competitor_titles'])}
+{competitors.prompt_block(comp)}
 
 Already used or proposed by us (do not repeat):
 {chr(10).join('- ' + t for t in used) or '- none yet'}
@@ -111,4 +113,27 @@ RESEARCH NOTES:
         new.append(idea)
     save_topics(existing + new)
     log(f"Added {len(new)} topic ideas to {TOPICS}")
+    telegram.send_topics(new)
     return new
+
+
+def approve_topic(topic_id: int, title: str | None = None) -> Project:
+    topics = load_topics()
+    t = next((t for t in topics if t["id"] == topic_id), None)
+    if not t:
+        raise SystemExit(f"No topic #{topic_id}")
+    if t["status"] == "approved":
+        raise SystemExit(f"Topic #{topic_id} is already approved.")
+    if title:
+        t["title"] = title
+    t["status"] = "approved"
+    save_topics(topics)
+    return Project.create(t)
+
+
+def reject_topic(topic_id: int) -> None:
+    topics = load_topics()
+    for t in topics:
+        if t["id"] == topic_id:
+            t["status"] = "rejected"
+    save_topics(topics)

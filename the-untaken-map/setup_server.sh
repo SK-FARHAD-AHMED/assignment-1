@@ -43,9 +43,36 @@ echo "== 4/4 Scheduling automatic runs"
 CRON_AUTO="0 */2 * * * cd $DIR && flock -n /tmp/untaken-auto.lock .venv/bin/python run.py auto >> logs/auto.log 2>&1"
 CRON_COMMENTS="15 9 * * * cd $DIR && .venv/bin/python run.py comments-draft >> logs/comments.log 2>&1"
 CRON_CLEAN="30 4 * * 0 cd $DIR && .venv/bin/python run.py cleanup >> logs/cleanup.log 2>&1"
-( crontab -l 2>/dev/null | grep -v "untaken-auto.lock\|comments-draft\|run.py cleanup" || true
-  echo "$CRON_AUTO"; echo "$CRON_COMMENTS"; echo "$CRON_CLEAN" ) | crontab -
+# Weekly topic ideas (Monday 07:40), sent to your phone if Telegram is set up.
+CRON_TOPICS="40 7 * * 1 cd $DIR && flock -n /tmp/untaken-topics.lock .venv/bin/python run.py find-topics >> logs/topics.log 2>&1"
+( crontab -l 2>/dev/null | grep -v "untaken-auto.lock\|comments-draft\|run.py cleanup\|untaken-topics.lock" || true
+  echo "$CRON_AUTO"; echo "$CRON_COMMENTS"; echo "$CRON_CLEAN"; echo "$CRON_TOPICS" ) | crontab -
+
+# Telegram bot: runs all the time, restarts itself, starts on boot.
+if grep -q '^TELEGRAM_CHAT_ID=.\+' .env 2>/dev/null && command -v systemctl >/dev/null; then
+  cat > /etc/systemd/system/untaken-bot.service <<UNIT
+[Unit]
+Description=The Untaken Map Telegram bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=$DIR
+ExecStart=$DIR/.venv/bin/python run.py bot
+Restart=always
+RestartSec=30
+StandardOutput=append:$DIR/logs/bot.log
+StandardError=append:$DIR/logs/bot.log
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload && systemctl enable untaken-bot >/dev/null 2>&1 && systemctl restart untaken-bot \
+    && echo "== Telegram bot is running (service: untaken-bot)" || echo "   (could not start the Telegram bot)"
+else
+  echo "   Telegram not linked yet - optional, see README-SERVER step 8"
+fi
 
 echo
-echo "Done. Scheduled: 'auto' every 2 hours, comment drafts daily 9:15, cleanup Sundays."
+echo "Done. Scheduled: 'auto' every 2 hours, comment drafts daily 9:15, topic ideas Mondays, cleanup Sundays."
 echo "Next: put your keys in .env (nano .env), then test with:  .venv/bin/python run.py check"
