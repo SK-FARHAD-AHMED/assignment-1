@@ -18,7 +18,7 @@ dpkg-reconfigure -f noninteractive unattended-upgrades >/dev/null 2>&1 || true
 
 # Small servers (1-2 GB RAM): add 2 GB of swap so installs and downloads never run out of memory.
 MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
-if [ "$MEM_MB" -lt 3000 ] && ! swapon --show 2>/dev/null | grep -q /swapfile; then
+if [ "$MEM_MB" -lt 3000 ] && [ -z "$(swapon --show --noheadings 2>/dev/null)" ]; then
   echo "== Small server (${MEM_MB} MB RAM): adding 2 GB swap"
   { fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile \
     && { grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab; }; } \
