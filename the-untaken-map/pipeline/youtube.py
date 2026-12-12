@@ -9,8 +9,10 @@ Comments: Claude drafts replies into data/comment_drafts.json. You set
 """
 from __future__ import annotations
 
+import datetime as dt
 import os
 import sys
+from zoneinfo import ZoneInfo
 
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
@@ -21,7 +23,7 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 
 from . import telegram
-from .common import DATA, SECRETS, Project, config, log, read_json, write_json
+from .common import DATA, SECRETS, all_projects, Project, config, log, read_json, write_json
 from .llm import ask
 from .prompts import channel_brief
 
@@ -67,7 +69,27 @@ def service():
     return build("youtube", "v3", credentials=creds)
 
 
-def upload(p: Project) -> None:
+def next_slot() -> dt.datetime:
+    """Next free daily publishing time (default 3 PM New York), one video per day."""
+    yt_cfg = config().get("youtube", {})
+    tz = ZoneInfo(yt_cfg.get("schedule_timezone", "America/New_York"))
+    hh, mm = (int(x) for x in str(yt_cfg.get("schedule_time", "15:00")).split(":"))
+    taken = {dt.datetime.fromisoformat(pp.status["publish_at"]).astimezone(tz).date()
+             for pp in all_projects() if pp.status.get("publish_at")}
+    now = dt.datetime.now(tz)
+    day = now.date()
+    while True:
+        slot = dt.datetime.combine(day, dt.time(hh, mm), tzinfo=tz)
+        if slot > now + dt.timedelta(hours=2) and day not in taken:
+            return slot
+        day += dt.timedelta(days=1)
+
+
+def slot_text(slot: dt.datetime) -> str:
+    return slot.strftime("%a %d %b, %I:%M %p ") + (slot.tzname() or "")
+
+
+def upload(p: Project, schedule: bool = False) -> None:
     if p.status.get("youtube_id"):
         log(f"Already uploaded: https://youtu.be/{p.status['youtube_id']}")
         return
@@ -89,7 +111,13 @@ def upload(p: Project) -> None:
             "containsSyntheticMedia": yt_cfg["contains_synthetic_media"],
         },
     }
-    log("Uploading video (private)...")
+    slot = next_slot() if schedule else None
+    if slot:
+        # Private until this moment, then YouTube makes it public by itself.
+        body["status"]["publishAt"] = slot.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        log(f"Uploading video, scheduled for {slot_text(slot)}...")
+    else:
+        log("Uploading video (private)...")
     req = yt.videos().insert(part="snippet,status", body=body,
                              media_body=MediaFileUpload(str(p.path("video.mp4")), chunksize=16 * 1024 * 1024, resumable=True))
     resp = None
@@ -100,6 +128,15 @@ def upload(p: Project) -> None:
     vid = resp["id"]
     p.set_status(youtube_id=vid)
     log(f"Uploaded: https://youtu.be/{vid}")
+    scheduled = None
+    if slot:
+        if resp.get("status", {}).get("publishAt"):
+            p.set_status(publish_at=slot.isoformat())
+            scheduled = slot_text(slot)
+            log(f"  scheduled: goes public {scheduled}")
+        else:
+            log("  YouTube did not accept the schedule - set it in YouTube Studio yourself.")
+            scheduled = f"NOT SET - please schedule it in YouTube Studio for {slot_text(slot)}"
 
     try:
         yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(str(p.path("thumbnail_1.jpg")))).execute()
@@ -109,7 +146,7 @@ def upload(p: Project) -> None:
     if not p.path("captions.srt").exists():  # GoMotion burns subtitles into the video
         log("NOW: open YouTube Studio, watch it once, then set it to Public (or schedule it).")
         log(f"Pinned comment idea: {meta['pinned_comment']}")
-        telegram.send_uploaded(p, vid, meta.get("pinned_comment", ""))
+        telegram.send_uploaded(p, vid, meta.get("pinned_comment", ""), scheduled)
         return
     try:
         yt.captions().insert(
@@ -122,7 +159,7 @@ def upload(p: Project) -> None:
         log(f"  captions failed: {e.reason}")
     log("NOW: open YouTube Studio, watch it once, then set it to Public (or schedule it).")
     log(f"Pinned comment idea: {meta['pinned_comment']}")
-    telegram.send_uploaded(p, vid, meta.get("pinned_comment", ""))
+    telegram.send_uploaded(p, vid, meta.get("pinned_comment", ""), scheduled)
 
 
 # ---------------- comments ----------------

@@ -5,9 +5,12 @@ Outputs: metadata.json, thumbnail_1.jpg ... thumbnail_3.jpg
 """
 from __future__ import annotations
 
+import io
+
+import requests
 from PIL import Image, ImageDraw, ImageEnhance
 
-from .common import Project, config, fmt_timestamp, log, read_json, run_ffmpeg, write_json
+from .common import DATA, Project, config, fmt_timestamp, log, read_json, run_ffmpeg, write_json
 from .llm import ask
 from .prompts import channel_brief
 from .visuals import commons_search, download, font, wrap
@@ -21,10 +24,12 @@ META_SCHEMA = {
         "tags": {"type": "array", "items": {"type": "string"}},
         "thumbnail_texts": {"type": "array", "items": {"type": "string"}},
         "thumbnail_image_queries": {"type": "array", "items": {"type": "string"}},
+        "thumbnail_subject": {"type": "string"},
+        "thumbnail_prompt": {"type": "string"},
         "pinned_comment": {"type": "string"},
     },
     "required": ["title", "alt_titles", "description_intro", "tags", "thumbnail_texts",
-                 "thumbnail_image_queries", "pinned_comment"],
+                 "thumbnail_image_queries", "thumbnail_subject", "thumbnail_prompt", "pinned_comment"],
     "additionalProperties": False,
 }
 
@@ -54,6 +59,11 @@ Write YouTube packaging for this documentary.
 - tags: 15 search phrases people actually type.
 - thumbnail_texts: 3 options, each 2-4 BIG words (not repeating the title), e.g. "NEVER TAKEN", "HE BLINKED".
 - thumbnail_image_queries: 3 Wikimedia Commons searches for a dramatic main image (a face or a map).
+- thumbnail_subject: one sentence - what the thumbnail shows (a dramatic map of the place,
+  the flags or leaders involved, one strong symbol). Big, simple, readable on a phone.
+- thumbnail_prompt: a complete prompt for an AI image app: "YouTube thumbnail, 16:9, 1280x720,
+  cinematic history documentary style", the scene in detail, colors and lighting, high contrast,
+  grunge texture, dark vignette, and a bold red banner with huge white text = thumbnail_texts[0].
 - pinned_comment: a question that invites viewers to argue/share their view (1-2 sentences).
 
 SCRIPT:
@@ -100,10 +110,57 @@ def _fit_tags(tags: list[str]) -> list[str]:
     return out
 
 
+def _reference_videos() -> list[str]:
+    """IDs of the competitors' biggest hits - the AI copies the style of their thumbnails."""
+    data = read_json(DATA / "competitors.json", {})
+    vids = [v for c in data.get("channels", []) for v in c.get("videos", [])]
+    return [v["id"] for v in sorted(vids, key=lambda v: -v.get("outlier", 0))[:3]]
+
+
+def ai_thumbnail(p: Project, meta: dict, text: str, out_name: str) -> bool:
+    """GoMotion AI thumbnail in the style of the competitors' top videos (free monthly quota first)."""
+    from . import gomotion
+    args = {"title": meta["title"], "text": text, "subject": meta.get("thumbnail_subject", ""),
+            "external_id": f"untaken-map-{p.slug}-{out_name}"[:128]}
+    refs = _reference_videos()
+    if refs:
+        args["reference_video_ids"] = refs
+    else:
+        args["reference_channel_url"] = config()["thumbnail"].get(
+            "reference_channel", "https://www.youtube.com/@okeanoshistory")
+        args["sort"] = "popular"
+    try:
+        job = gomotion.call("generate_thumbnail", args)
+        for _ in range(12):  # up to ~10 minutes
+            if job.get("status") in ("succeeded", "failed", "cancelled"):
+                break
+            job = gomotion.call("get_thumbnail", {"thumbnail_id": job["id"], "wait_s": 50})
+        url = (job.get("result") or {}).get("url")
+        if job.get("status") != "succeeded" or not url:
+            log(f"  AI thumbnail failed: {job.get('error')}")
+            return False
+        r = requests.get(url, timeout=120)
+        r.raise_for_status()
+        Image.open(io.BytesIO(r.content)).convert("RGB").resize((1280, 720)).save(p.path(out_name), quality=92)
+        log(f"  AI thumbnail saved: {out_name}")
+        return True
+    except Exception as e:  # never let a thumbnail stop the video
+        log(f"  AI thumbnail skipped ({type(e).__name__}: {e})"[:200])
+        return False
+
+
 def make_thumbnails(p: Project, meta: dict) -> None:
-    if p.path("thumbnail_1.jpg").exists():
-        return
     cfg = config()["thumbnail"]
+    if meta.get("thumbnail_prompt"):
+        p.path("thumbnail_prompt.txt").write_text(meta["thumbnail_prompt"], encoding="utf-8")
+    texts = meta["thumbnail_texts"][:3]
+    if config()["engine"] == "gomotion" and cfg.get("ai", True):
+        for n in (1, 2):  # two AI versions with different text; #3 is made locally
+            if not p.path(f"thumbnail_{n}.jpg").exists() and n <= len(texts):
+                ai_thumbnail(p, meta, texts[n - 1], f"thumbnail_{n}.jpg")
+    todo = [n for n in range(1, len(texts) + 1) if not p.path(f"thumbnail_{n}.jpg").exists()]
+    if not todo:
+        return
     base = None
     for q in meta["thumbnail_image_queries"]:
         for c in commons_search(q, limit=5):
@@ -131,7 +188,9 @@ def make_thumbnails(p: Project, meta: dict) -> None:
     base = ImageEnhance.Contrast(base).enhance(1.25)
     base = ImageEnhance.Color(base).enhance(0.8)
 
-    for n, text in enumerate(meta["thumbnail_texts"][:3], 1):
+    for n, text in enumerate(texts, 1):
+        if n not in todo:
+            continue
         img = base.copy()
         shade = Image.new("L", (W, H))
         sd = ImageDraw.Draw(shade)

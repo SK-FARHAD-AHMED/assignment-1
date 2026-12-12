@@ -120,26 +120,48 @@ def send_topics(ideas: list[dict]) -> None:
 
 def send_script(p: Project, verdict: str) -> None:
     from .script import word_count
-    words = word_count(p.path("script.md").read_text(encoding="utf-8"))
-    send_file(p.path("script.md"), f"📜 Script: {esc(p.topic['title'])}")
-    send_file(p.path("factcheck.md"), "🔎 Fact-check report - read the Problems table")
-    send(f"📜 <b>Script ready:</b> {esc(p.topic['title'])}\n{words} words (~{words / 160:.0f} min)\n"
-         f"Fact-check: <b>{esc(verdict)}</b>\n\nOpen the two files above and read them. Then:",
+    text = p.path("script.md").read_text(encoding="utf-8")
+    words = word_count(text)
+    chapters = [l[3:].strip() for l in text.splitlines() if l.startswith("## ")]
+    t = p.topic
+    fixed = p.status.get("auto_fixed", 0)
+    send_file(p.path("script.md"), f"📜 Script: {esc(t['title'])}")
+    send_file(p.path("factcheck.md"), "🔎 Fact-check report")
+    send(f"📜 <b>Script ready:</b> {esc(t['title'])}\n\n"
+         f"❓ <b>Question:</b> {esc(t.get('core_question', ''))}\n"
+         f"💡 <b>The twist:</b> {esc(t.get('deeper_answer_hint', ''))}\n\n"
+         f"<b>Chapters:</b>\n" + "\n".join(f"{i}. {esc(c)}" for i, c in enumerate(chapters, 1)) + "\n\n"
+         f"📏 {words} words (~{words / 160:.0f} min)\n"
+         f"🔎 Fact-check: <b>{esc(verdict)}</b>"
+         + (f" (Claude already fixed the problems in {fixed} round{'s' if fixed > 1 else ''})" if fixed else "")
+         + "\n\nSkim the script file above, then:",
          [[("✅ Approve script → make the video", f"sa:{key(p.slug)}")],
           [("✏️ Ask for changes", f"sc:{key(p.slug)}")]])
 
 
 def send_produced(p: Project) -> None:
+    from .youtube import next_slot, slot_text
     meta = read_json(p.path("metadata.json"), {})
     for i in (1, 2, 3):
         send_file(p.path(f"thumbnail_{i}.jpg"), f"Thumbnail {i}", photo=True)
+    prompt = p.path("thumbnail_prompt.txt")
+    if prompt.exists():
+        send("🎨 <b>Prompt to make your own thumbnail in another app:</b>\n<pre>"
+             + esc(prompt.read_text(encoding="utf-8")) + "</pre>")
+    try:
+        when = slot_text(next_slot())
+    except Exception:
+        when = "the next free day"
     send(f"🎬 <b>Video ready:</b> {esc(meta.get('title', p.topic['title']))}\n\n"
-         f"Thumbnail 1 is used; add 2 and 3 in YouTube Studio → Test &amp; Compare.",
-         [[("⬆️ Upload to YouTube (private)", f"up:{key(p.slug)}")]])
+         f"Thumbnail 1 is used. You can add 2 and 3 in YouTube Studio → Test &amp; Compare.",
+         [[(f"📅 Upload & schedule ({when})", f"us:{key(p.slug)}")],
+          [("⬆️ Upload as private only", f"up:{key(p.slug)}")]])
 
 
-def send_uploaded(p: Project, video_id: str, pinned: str = "") -> None:
-    send(f"✅ <b>Uploaded as PRIVATE.</b>\n\nWatch it once, then set it to Public or schedule it:\n"
+def send_uploaded(p: Project, video_id: str, pinned: str = "", scheduled: str | None = None) -> None:
+    head = (f"📅 <b>Uploaded and scheduled:</b> {esc(scheduled)}" if scheduled
+            else "✅ <b>Uploaded as PRIVATE.</b> Watch it once, then set it to Public or schedule it.")
+    send(f"{head}\n\nWatch it here (you can still change anything):\n"
          f"https://studio.youtube.com/video/{video_id}/edit\n\n"
          + (f"📌 Pinned comment idea:\n{esc(pinned)}" if pinned else ""))
 
@@ -255,6 +277,11 @@ def on_button(cq: dict, state: dict) -> None:
         _done(cq, "⬆️ Uploading...")
         send("⬆️ Uploading to YouTube as private... (a few minutes)")
         spawn(["upload", p.slug])
+    elif kind == "us":
+        p = find_project(arg)
+        _done(cq, "📅 Uploading and scheduling...")
+        send("📅 Uploading and scheduling... (a few minutes)")
+        spawn(["upload", p.slug, "--schedule"])
     elif kind in ("cp", "cs", "ce"):
         i = int(arg)
         if kind == "cp":

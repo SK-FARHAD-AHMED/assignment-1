@@ -21,6 +21,10 @@ script:
   target_words: 4500        # ~28 minutes at ~160 words per minute
   min_words: 4000
   max_words: 5000
+  auto_fix_rounds: 2        # Claude fixes fact-check problems itself, up to this many times
+
+research:
+  min_score: 8              # only show topic ideas scored 8/10 or higher
 
 claude:
   model: "claude-opus-5-5"
@@ -76,6 +80,9 @@ thumbnail:
   font_path: ""
   accent_color: "#E8B04B"    # old-map gold
   text_color: "#FFFFFF"
+  # true = GoMotion AI makes thumbnails 1 and 2 in the style of your competitors' biggest hits
+  ai: true
+  reference_channel: "https://www.youtube.com/@okeanoshistory"
 
 youtube:
   category_id: "27"          # 27 = Education
@@ -89,6 +96,9 @@ youtube:
   # Google "test" apps must log in again every 7 days. The phone bot reminds you.
   # Set to 0 once the Google app is "In production".
   login_expires_days: 7
+  # "Upload & schedule" puts out one video per day at this time (best for a US audience).
+  schedule_time: "15:00"
+  schedule_timezone: "America/New_York"
 
 comments:
   # false = Claude only drafts replies; you approve them in data/comment_drafts.json

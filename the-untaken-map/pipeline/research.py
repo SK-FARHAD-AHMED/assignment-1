@@ -90,6 +90,7 @@ answer, the key sources you found, and why viewers would click.""",
         f"""{channel_brief()}
 
 From these research notes, pick the best {count} video ideas and fill in the fields.
+Be a harsh judge: only include ideas that truly deserve 8/10 or more. Fewer ideas is fine.
 
 Title rules: under 70 characters, curiosity without clickbait lies, a clear
 "why/how" question, names a real place/person. Formulas that work:
@@ -108,7 +109,9 @@ RESEARCH NOTES:
     now = dt.datetime.now().isoformat(timespec="seconds")
     next_id = max([t["id"] for t in existing], default=0) + 1
     new = []
-    for i, idea in enumerate(sorted(result["ideas"], key=lambda x: -x["score"])):
+    min_score = int(cfg.get("research", {}).get("min_score", 8))
+    good = [x for x in result["ideas"] if x["score"] >= min_score] or result["ideas"][:3]
+    for i, idea in enumerate(sorted(good, key=lambda x: -x["score"])):
         idea.update(id=next_id + i, status="pending", found=now)
         new.append(idea)
     save_topics(existing + new)

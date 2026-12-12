@@ -7,7 +7,7 @@
   python run.py write <slug>                                   STAGE 3  research + script + fact-check
   python run.py approve-script <slug>                          YOU approve the script
   python run.py produce <slug>                                 STAGES 4-7 voice, visuals, edit, thumbnails
-  python run.py upload <slug>                                  STAGE 8  upload as PRIVATE
+  python run.py upload <slug> [--schedule]                     STAGE 8  upload (private, or scheduled daily slot)
   python run.py auto                                           do every step that needs no approval
   python run.py comments-draft | comments-post                 comment replies
   python run.py list                                           all videos and their status
@@ -201,8 +201,9 @@ def main():
     sub.add_parser("topics")
     s = sub.add_parser("approve"); s.add_argument("id", type=int); s.add_argument("--title")
     s = sub.add_parser("reject"); s.add_argument("id", type=int)
-    for name in ("write", "approve-script", "produce", "upload"):
+    for name in ("write", "approve-script", "produce"):
         sub.add_parser(name).add_argument("slug")
+    s = sub.add_parser("upload"); s.add_argument("slug"); s.add_argument("--schedule", action="store_true")
     s = sub.add_parser("revise"); s.add_argument("slug"); s.add_argument("--notes", required=True)
     for name in ("auto", "comments-draft", "comments-post", "list", "costs", "cleanup", "youtube-login", "check",
                  "competitors", "telegram-link", "bot"):
@@ -217,7 +218,7 @@ def main():
         "write": lambda a: script.run(Project(a.slug)),
         "approve-script": cmd_approve_script,
         "produce": cmd_produce,
-        "upload": lambda a: youtube.upload(Project(a.slug)),
+        "upload": lambda a: youtube.upload(Project(a.slug), schedule=a.schedule),
         "auto": cmd_auto,
         "comments-draft": lambda a: youtube.draft_replies(),
         "comments-post": lambda a: youtube.post_replies(),

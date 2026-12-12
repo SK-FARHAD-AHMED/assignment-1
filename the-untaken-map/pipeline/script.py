@@ -206,11 +206,67 @@ def verdict(report: str) -> str:
     return "see factcheck.md"
 
 
+def is_ready(report: str) -> bool:
+    return verdict(report).lstrip("*# ").upper().startswith("READY")
+
+
+def _rewrite(p: Project, instructions: str, label: str) -> tuple[str, str]:
+    """Rewrite script.md following the instructions, keep the old versions, fact-check again."""
+    cfg = config()
+    old = p.path("script.md").read_text(encoding="utf-8")
+    n = len(list(p.dir.glob("script_v*.md"))) + 1
+    write_text(p.path(f"script_v{n}.md"), old)  # keep every earlier version
+    if p.path("factcheck.md").exists():
+        p.path("factcheck.md").rename(p.path(f"factcheck_v{n}.md"))
+    dossier = p.path("research.md").read_text(encoding="utf-8")
+    new = ask(
+        f"""{channel_brief()}
+
+{style_guide()}
+
+Revise this documentary script.
+{instructions}
+Keep everything you were not asked to change. Keep the length between
+{cfg['script']['min_words']} and {cfg['script']['max_words']} words. Same format: plain narration
+paragraphs, chapter titles on lines starting with "## ". New facts may come ONLY from the
+dossier. Output only the full revised script.
+
+CURRENT SCRIPT:
+{old}
+
+DOSSIER:
+{dossier}""",
+        effort=cfg["claude"]["effort_script"],
+        label=label,
+    )
+    new = re.sub(r"\[(music|sfx|pause)[^\]]*\]", "", new, flags=re.I).strip() + "\n"
+    write_text(p.path("script.md"), new)
+    return new, make_factcheck(p, new, dossier)
+
+
+def auto_fix(p: Project, script: str, report: str) -> tuple[str, int]:
+    """Let Claude correct every problem the fact-check found, then check again (max 2 rounds)."""
+    rounds = int(config()["script"].get("auto_fix_rounds", 2))
+    fixed = 0
+    while not is_ready(report) and fixed < rounds:
+        fixed += 1
+        log(f"Fact-check found problems - fixing them (round {fixed})...")
+        problems = report.split("## Verified highlights")[0]
+        script, report = _rewrite(p, "A strict fact-checker found the problems below. Correct EVERY one "
+                                  "(use the 'Correct version' column, or remove the claim if it cannot be "
+                                  "supported). Also soften any 'Risky framing' points.\n\nFACT-CHECK REPORT:\n"
+                                  + problems, label=f"script auto-fix {fixed}")
+    return report, fixed
+
+
 def run(p: Project) -> None:
     dossier = make_dossier(p)
     outline = make_outline(p, dossier)
     script = make_script(p, dossier, outline)
     report = make_factcheck(p, script, dossier)
+    if not p.status.get("auto_fixed_done"):
+        report, fixed = auto_fix(p, script, report)
+        p.set_status(auto_fixed=fixed, auto_fixed_done=True)
     p.set_status(script_ready=True)
     log("Script stage done.")
     log(f"  Fact-check: {verdict(report)}")
@@ -223,38 +279,10 @@ def revise(p: Project, notes: str) -> None:
     """Rewrite the script following your notes, then fact-check it again."""
     if p.status.get("script_approved"):
         raise SystemExit("This script is already approved and the video is being made - too late to change it.")
-    cfg = config()
-    old = p.path("script.md").read_text(encoding="utf-8")
-    n = len(list(p.dir.glob("script_v*.md"))) + 1
-    write_text(p.path(f"script_v{n}.md"), old)  # keep every earlier version
-    dossier = p.path("research.md").read_text(encoding="utf-8")
     log("Revising the script with your notes...")
-    new = ask(
-        f"""{channel_brief()}
-
-{style_guide()}
-
-The creator of the channel reviewed this documentary script and wants changes.
-Apply their notes faithfully. Keep everything they did not ask to change.
-Keep the length between {cfg['script']['min_words']} and {cfg['script']['max_words']} words.
-Same format: plain narration paragraphs, chapter titles on lines starting with "## ".
-New facts may come ONLY from the dossier. Output only the full revised script.
-
-CREATOR'S NOTES:
-{notes}
-
-CURRENT SCRIPT:
-{old}
-
-DOSSIER:
-{dossier}""",
-        effort=cfg["claude"]["effort_script"],
-        label="script revision",
-    )
-    new = re.sub(r"\[(music|sfx|pause)[^\]]*\]", "", new, flags=re.I)
-    write_text(p.path("script.md"), new.strip() + "\n")
-    p.path("factcheck.md").unlink(missing_ok=True)
-    report = make_factcheck(p, new, dossier)
+    new, report = _rewrite(p, "The creator of the channel reviewed it and wants changes. Apply their "
+                           "notes faithfully.\n\nCREATOR'S NOTES:\n" + notes, label="script revision")
+    report, _ = auto_fix(p, new, report)
     p.set_status(script_ready=True, script_approved=False)
-    log(f"Revised: {word_count(new)} words. Fact-check: {verdict(report)}")
+    log(f"Revised: {word_count(p.path('script.md').read_text(encoding='utf-8'))} words. Fact-check: {verdict(report)}")
     telegram.send_script(p, verdict(report))
