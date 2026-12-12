@@ -58,6 +58,15 @@ def find_topics(count: int = 10, focus: str = "") -> list[dict]:
     cfg = config()
     existing = load_topics()
     used = [t["title"] for t in existing] + [p.topic["title"] for p in all_projects()]
+    try:
+        from .youtube import my_video_titles
+        mine = my_video_titles()
+        log(f"Your channel has {len(mine)} videos - none of those stories will be suggested again.")
+        write_json(DATA / "my_videos.json", mine)
+    except (Exception, SystemExit) as e:
+        mine = read_json(DATA / "my_videos.json", [])
+        log(f"Could not read your channel ({e}) - using the last saved list ({len(mine)} videos).")
+    used = list(dict.fromkeys(mine + used))
     log("Checking competitor channels...")
     comp = competitors.load(fresh=True)
 
@@ -76,7 +85,9 @@ Look for:
 
 {competitors.prompt_block(comp)}
 
-Already used or proposed by us (do not repeat):
+ALREADY ON OUR CHANNEL OR ALREADY PROPOSED - never suggest these stories again, not even with a
+different title or angle (e.g. if "Why the US never bought Greenland" is listed, no Greenland-purchase
+video at all):
 {chr(10).join('- ' + t for t in used) or '- none yet'}
 
 Write research notes: for each candidate, the paradox, the usual answer, the deeper
@@ -98,6 +109,9 @@ Title rules: under 70 characters, curiosity without clickbait lies, a clear
 "The Map X Drew for Y - and Why It Was Never Used". Vary them.
 Score 1-10 = click appeal x story strength x source quality.
 
+NEVER pick a story that is already covered here (same story = repeat, even with another title):
+{chr(10).join('- ' + t for t in used) or '- none yet'}
+
 RESEARCH NOTES:
 {notes}""",
         effort=cfg["claude"]["effort_light"],
@@ -110,7 +124,9 @@ RESEARCH NOTES:
     next_id = max([t["id"] for t in existing], default=0) + 1
     new = []
     min_score = int(cfg.get("research", {}).get("min_score", 8))
-    good = [x for x in result["ideas"] if x["score"] >= min_score] or result["ideas"][:3]
+    seen = {u.strip().lower() for u in used}
+    fresh = [x for x in result["ideas"] if x["title"].strip().lower() not in seen]
+    good = [x for x in fresh if x["score"] >= min_score] or fresh[:3]
     for i, idea in enumerate(sorted(good, key=lambda x: -x["score"])):
         idea.update(id=next_id + i, status="pending", found=now)
         new.append(idea)

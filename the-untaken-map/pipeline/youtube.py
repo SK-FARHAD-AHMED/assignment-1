@@ -69,6 +69,24 @@ def service():
     return build("youtube", "v3", credentials=creds)
 
 
+def my_video_titles(limit: int = 500) -> list[str]:
+    """Titles of every video already on YOUR channel (public, private and scheduled)."""
+    yt = service()
+    items = yt.channels().list(part="contentDetails", mine=True).execute().get("items", [])
+    if not items:
+        return []
+    uploads = items[0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    titles, page = [], None
+    while len(titles) < limit:
+        resp = yt.playlistItems().list(part="snippet", playlistId=uploads, maxResults=50,
+                                       pageToken=page).execute()
+        titles += [i["snippet"]["title"] for i in resp.get("items", [])]
+        page = resp.get("nextPageToken")
+        if not page:
+            break
+    return titles
+
+
 def next_slot() -> dt.datetime:
     """Next free daily publishing time (default 3 PM New York), one video per day."""
     yt_cfg = config().get("youtube", {})
