@@ -321,7 +321,7 @@ def daily_checks(state: dict) -> None:
     if state.get("daily") == today:
         return
     state["daily"] = today
-    days = int(config().get("youtube", {}).get("login_expires_days", 0) or 0)
+    days = int(config().get("youtube", {}).get("login_expires_days", 7) or 0)
     if days and (SECRETS / "token.json").exists():
         if not LOGIN_TIME.exists():
             mark_youtube_login()
@@ -369,18 +369,31 @@ def run_bot() -> None:
 
 
 def link() -> None:
-    """Find your chat id: you press Start on your bot, we save the id to .env."""
+    """Connect YOUR Telegram account. You send the bot a one-time code shown only on
+    this screen, so nobody else can link themselves - even if they find the bot."""
+    import secrets as _secrets
     if not _token():
         raise SystemExit("First put TELEGRAM_BOT_TOKEN=... in .env (nano .env)")
     me = api("getMe")
-    print(f"\nYour bot is @{me['username']}.\nOn your phone: open Telegram, search @{me['username']}, "
-          "tap START.\nWaiting up to 5 minutes...\n", flush=True)
-    offset, deadline = 0, time.time() + 300
+    code = f"{_secrets.randbelow(10**6):06d}"
+    api("deleteWebhook")
+    old = api("getUpdates", timeout=0)  # skip anything sent before now
+    offset = old[-1]["update_id"] + 1 if old else 0
+    print(f"\nYour bot is @{me['username']}.\nOn your phone: open Telegram, search @{me['username']},"
+          f" tap START, then send this code:\n\n    {code}\n\nWaiting up to 5 minutes...\n", flush=True)
+    deadline = time.time() + 300
     while time.time() < deadline:
         for u in api("getUpdates", _timeout=40, offset=offset, timeout=25, allowed_updates=["message"]):
             offset = u["update_id"] + 1
             msg = u.get("message") or {}
             if msg.get("chat", {}).get("type") != "private":
+                continue
+            if (msg.get("text") or "").strip() != code:
+                try:
+                    api("sendMessage", chat_id=msg["chat"]["id"],
+                        text="Send the 6-digit code shown on the server screen.")
+                except Exception:
+                    pass
                 continue
             chat, who = msg["chat"]["id"], msg["from"]
             env = ROOT / ".env"
@@ -392,7 +405,6 @@ def link() -> None:
             write_json(STATE, {"offset": offset})
             name = f"{who.get('first_name', '')} {who.get('last_name', '')}".strip()
             print(f"Linked to Telegram user: {name} (@{who.get('username', '-')})")
-            print("If that is NOT you, run this command again.")
             send(f"✅ Linked! This bot now answers only you, {esc(name)}.\n\n{HELP}")
             return
-    raise SystemExit("No message arrived. Tap START on your bot, then run this again.")
+    raise SystemExit("The code did not arrive in time. Run this command again.")

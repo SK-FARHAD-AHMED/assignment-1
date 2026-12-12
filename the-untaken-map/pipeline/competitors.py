@@ -19,6 +19,8 @@ from .common import DATA, config, log, read_json, write_json
 
 CACHE = DATA / "competitors.json"
 MIN_SECONDS = 180  # ignore Shorts and clips
+# Used when config.yaml has no "competitors" section (older settings files).
+DEFAULT_CHANNELS = ["@okeanoshistory", "@bankrolledhistory", "@border_dossier", "@ironvault0"]
 
 
 def _seconds(iso: str) -> int:
@@ -38,7 +40,7 @@ def refresh(per_channel: int | None = None) -> dict:
     yt = service()
     now = dt.datetime.now(dt.timezone.utc)
     channels = []
-    for handle in cfg.get("channels", []):
+    for handle in cfg.get("channels") or DEFAULT_CHANNELS:
         try:
             items = yt.channels().list(part="snippet,statistics,contentDetails",
                                        forHandle=handle.lstrip("@")).execute().get("items", [])

@@ -15,8 +15,21 @@ python3 -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.arg
 SRC="$(find "$TMP/x" -mindepth 2 -maxdepth 2 -type d -name the-untaken-map | head -1)"
 [ -n "$SRC" ] || { echo "Download looked wrong - nothing changed."; exit 1; }
 
-[ -f config.yaml ] && ! cmp -s config.yaml "$SRC/config.yaml" && cp config.yaml config.yaml.bak \
-  && echo "   your old settings were saved as config.yaml.bak"
+echo "== Backing up everything first"
+BACKUP="/root/untaken-backups/backup-$(date +%Y-%m-%d-%H%M%S).tar.gz"
+mkdir -p /root/untaken-backups && chmod 700 /root/untaken-backups
+tar -czf "$BACKUP" --exclude=.venv --exclude='projects/*/video.mp4' --exclude='projects/*/*.part' \
+  -C "$(dirname "$DIR")" "$(basename "$DIR")"
+chmod 600 "$BACKUP"   # it contains your keys
+echo "   saved: $BACKUP"
+ls -1t /root/untaken-backups/backup-*.tar.gz | tail -n +11 | xargs -r rm -f   # keep the newest 10
+
+# Your settings are never replaced. The newest default settings are saved next to them for reference.
+if [ -f config.yaml ]; then
+  cp "$SRC/config.yaml" config.yaml.new
+  rm -f "$SRC/config.yaml"
+  echo "   your config.yaml was kept (newest defaults saved as config.yaml.new)"
+fi
 # .env, secrets/, data/*.json, projects/*/ and logs/ are not in the download, so they stay untouched.
 cp -r "$SRC"/. "$DIR"/
 sed -i 's/\r$//' ./*.sh
