@@ -198,6 +198,7 @@ HELP = """🤖 <b>The Untaken Map bot</b>
 /credits - money spent this month + GoMotion credits
 /check - test all connections
 /update - install the newest version of the program
+/run - continue the line now (after fixing a problem)
 /cancel - cancel a pending edit"""
 
 
@@ -324,6 +325,9 @@ def on_text(text: str, state: dict) -> None:
         send(f"<pre>{esc(competitors.report(competitors.load(fresh=False)))}</pre>")
     elif cmd == "/credits":
         send(f"<pre>{esc(capture(['costs']))}</pre>")
+    elif cmd == "/run":
+        send("▶️ Restarting the line now: writing waiting scripts and making approved videos.")
+        spawn(["auto"])
     elif cmd == "/update":
         send("⬇️ Downloading the newest version of the program... (1-2 minutes)")
         (ROOT / "logs").mkdir(exist_ok=True)

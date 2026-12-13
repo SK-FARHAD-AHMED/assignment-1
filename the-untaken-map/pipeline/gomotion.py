@@ -100,6 +100,46 @@ def estimate(p: Project) -> int:
     return int(res["cost_credits"])
 
 
+def shorten_to_fit(p: Project, cost: int, limit: int, attempt: int) -> int:
+    """Cut the script so the video fits the credit limit. Nothing is ordered (or paid) before this."""
+    from . import telegram
+    from .llm import ask
+    from .script import word_count
+    script = p.path("script.md").read_text(encoding="utf-8")
+    words = word_count(script)
+    target = int(words * (limit * 0.93) / cost)  # aim 7% under the limit for safety
+    if not p.path("script_before_shortening.md").exists():
+        p.path("script_before_shortening.md").write_text(script, encoding="utf-8")
+    log(f"  estimate {cost} > limit {limit}: shortening the script {words} -> ~{target} words...")
+    new = ask(
+        f"""Shorten this documentary narration to about {target} words (it is {words} now).
+Rules:
+- Keep the cold open, the core question, the twist, every chapter title line (lines starting "## ")
+  and the ending.
+- Cut repetition, less important side details and long transitions first. Keep the strongest facts,
+  dates, names and quotes exactly as they are.
+- Do NOT add any new facts or change any fact. Same format. Output only the full shortened script.
+
+SCRIPT:
+{script}""",
+        effort=config()["claude"].get("effort_light", "low"),
+        label="shorten for credits",
+    )
+    chapters = [l for l in script.splitlines() if l.startswith("## ")]
+    kept = [l for l in new.splitlines() if l.startswith("## ")]
+    if word_count(new) >= words or len(kept) < max(1, len(chapters) - 1):
+        raise SystemExit("Automatic shortening did not work - nothing was ordered. Please try /run again.")
+    p.path("script.md").write_text(new.strip() + "\n", encoding="utf-8")
+    new_cost = estimate(p)
+    p.set_status(shortened=True)
+    log(f"  shortened to {word_count(new)} words; new estimate {new_cost} credits")
+    telegram.send(f"✂️ <b>{telegram.esc(p.topic['title'])}</b>: the script was a little too long for the "
+                  f"{limit}-credit limit ({cost}). Claude trimmed it from {words} to {word_count(new)} words "
+                  f"(new cost {new_cost}) without changing any facts. The original is kept as "
+                  "script_before_shortening.md.")
+    return new_cost
+
+
 def write_estimated_timeline(p: Project, duration: float) -> None:
     """GoMotion doesn't return word timings, so estimate paragraph times by text
     length, scaled to the real video length. Good enough for YouTube chapters."""
@@ -134,9 +174,14 @@ def run(p: Project) -> None:
         cost = estimate(p)
         credits = call("get_credits")["available"]
         log(f"GoMotion: this video costs ~{cost} credits; you have {credits}.")
-        if cost > g["max_credits_per_video"]:
-            raise SystemExit(f"Estimate {cost} is above max_credits_per_video ({g['max_credits_per_video']}). "
-                             "Shorten the script or raise the limit in config.yaml.")
+        limit = int(g["max_credits_per_video"])
+        for attempt in (1, 2):  # too expensive -> shorten the script automatically (no credits used yet)
+            if cost <= limit:
+                break
+            cost = shorten_to_fit(p, cost, limit, attempt)
+        if cost > limit:
+            raise SystemExit(f"Estimate {cost} is still above max_credits_per_video ({limit}) after shortening. "
+                             "Raise the limit in config.yaml.")
         if cost > credits:
             raise SystemExit("Not enough GoMotion credits.")
         args = {
