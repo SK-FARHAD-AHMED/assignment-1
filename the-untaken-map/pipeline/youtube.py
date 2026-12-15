@@ -223,8 +223,14 @@ def draft_replies() -> None:
         fresh.append({"comment_id": top["id"], "video_id": th["snippet"]["videoId"],
                       "author": s["authorDisplayName"], "text": s["textDisplay"][:1500]})
     if not fresh:
-        log("No new comments to answer.")
-        telegram.send("💬 No new comments to answer right now.")
+        waiting = [(i, d) for i, d in enumerate(drafts)
+                   if not d.get("posted") and not d.get("skipped") and not d.get("approved")]
+        if waiting:
+            log(f"No new comments; {len(waiting)} drafted replies still wait for you.")
+            telegram.send_comments(waiting[-15:], "comments still waiting for your reply")
+        else:
+            log("No new comments to answer.")
+            telegram.send("💬 No new comments to answer right now.")
         return
 
     listing = "\n".join(f"[{c['comment_id']}] {c['author']}: {c['text']}" for c in fresh)

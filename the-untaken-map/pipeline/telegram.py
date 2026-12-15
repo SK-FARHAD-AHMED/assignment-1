@@ -166,14 +166,20 @@ def send_uploaded(p: Project, video_id: str, pinned: str = "", scheduled: str | 
          + (f"📌 Pinned comment idea:\n{esc(pinned)}" if pinned else ""))
 
 
-def send_comments(drafts: list[tuple[int, dict]]) -> None:
-    drafts = [(i, d) for i, d in drafts if d.get("reply") and not d.get("approved")]
+def send_comments(drafts: list[tuple[int, dict]], title: str = "new comments") -> None:
+    drafts = [(i, d) for i, d in drafts
+              if not d.get("approved") and not d.get("posted") and not d.get("skipped")]
     if not drafts:
         return
-    send(f"💬 <b>{len(drafts)} new comments</b> with drafted replies:")
+    send(f"💬 <b>{len(drafts)} {esc(title)}</b>:")
     for i, d in drafts:
-        send(f"<b>{esc(d['author'])}:</b> {esc(d['text'][:600])}\n\n↪️ <i>{esc(d['reply'])}</i>",
-             [[("✅ Post", f"cp:{i}"), ("✏️ Edit", f"ce:{i}"), ("🗑 Skip", f"cs:{i}")]])
+        if d.get("reply"):
+            send(f"<b>{esc(d['author'])}:</b> {esc(d['text'][:600])}\n\n↪️ <i>{esc(d['reply'])}</i>",
+                 [[("✅ Post", f"cp:{i}"), ("✏️ Edit", f"ce:{i}"), ("🗑 Skip", f"cs:{i}")]])
+        else:
+            send(f"<b>{esc(d['author'])}:</b> {esc(d['text'][:600])}\n\n"
+                 "↪️ <i>No reply drafted (looked like spam or a jab). Tap Edit to write your own.</i>",
+                 [[("✏️ Edit", f"ce:{i}"), ("🗑 Skip", f"cs:{i}")]])
 
 
 def error(what: str, err) -> None:
