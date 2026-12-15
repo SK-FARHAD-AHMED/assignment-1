@@ -224,6 +224,7 @@ def draft_replies() -> None:
                       "author": s["authorDisplayName"], "text": s["textDisplay"][:1500]})
     if not fresh:
         log("No new comments to answer.")
+        telegram.send("💬 No new comments to answer right now.")
         return
 
     listing = "\n".join(f"[{c['comment_id']}] {c['author']}: {c['text']}" for c in fresh)

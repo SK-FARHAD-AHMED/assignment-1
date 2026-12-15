@@ -41,7 +41,7 @@ chmod 700 secrets
 echo "== 4/4 Scheduling automatic runs"
 # flock stops two runs from overlapping (a GoMotion render can take over an hour).
 CRON_AUTO="0 */2 * * * cd $DIR && flock -n /tmp/untaken-auto.lock .venv/bin/python run.py auto >> logs/auto.log 2>&1"
-CRON_COMMENTS="15 9 * * * cd $DIR && .venv/bin/python run.py comments-draft >> logs/comments.log 2>&1"
+CRON_COMMENTS="15 9,21 * * * cd $DIR && .venv/bin/python run.py comments-draft >> logs/comments.log 2>&1"
 CRON_CLEAN="30 4 * * 0 cd $DIR && .venv/bin/python run.py cleanup >> logs/cleanup.log 2>&1"
 # Weekly topic ideas (Monday 07:40), sent to your phone if Telegram is set up.
 CRON_TOPICS="40 7 * * 1 cd $DIR && flock -n /tmp/untaken-topics.lock .venv/bin/python run.py find-topics >> logs/topics.log 2>&1"
@@ -74,5 +74,5 @@ else
 fi
 
 echo
-echo "Done. Scheduled: 'auto' every 2 hours, comment drafts daily 9:15, topic ideas Mondays, cleanup Sundays."
+echo "Done. Scheduled: 'auto' every 2 hours, comment drafts twice a day, topic ideas Mondays, cleanup Sundays."
 echo "Next: put your keys in .env (nano .env), then test with:  .venv/bin/python run.py check"

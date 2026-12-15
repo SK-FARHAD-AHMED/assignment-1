@@ -199,6 +199,7 @@ HELP = """🤖 <b>The Untaken Map bot</b>
 /check - test all connections
 /update - install the newest version of the program
 /run - continue the line now (after fixing a problem)
+/comments - draft replies to new comments now
 /cancel - cancel a pending edit"""
 
 
@@ -325,6 +326,9 @@ def on_text(text: str, state: dict) -> None:
         send(f"<pre>{esc(competitors.report(competitors.load(fresh=False)))}</pre>")
     elif cmd == "/credits":
         send(f"<pre>{esc(capture(['costs']))}</pre>")
+    elif cmd == "/comments":
+        send("💬 Reading new comments and drafting replies... (1-2 minutes)")
+        spawn(["comments-draft"])
     elif cmd == "/run":
         send("▶️ Restarting the line now: writing waiting scripts and making approved videos.")
         spawn(["auto"])
