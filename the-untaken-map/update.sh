@@ -36,6 +36,11 @@ sed -i 's/\r$//' ./*.sh
 
 echo "== Installing libraries"
 .venv/bin/pip install -q -r requirements.txt
+# Claude Code app: lets the program use your Claude plan instead of paid API credits
+if ! command -v claude >/dev/null && [ ! -x "$HOME/.local/bin/claude" ]; then
+  echo "Installing Claude Code..."
+  curl -fsSL https://claude.ai/install.sh | bash || echo "Claude Code install failed - tell Claude."
+fi
 mkdir -p logs
 if systemctl is-enabled untaken-bot >/dev/null 2>&1; then
   .venv/bin/python -c "from pipeline import telegram; telegram.send('✅ Program updated. Restarting the bot...')" || true

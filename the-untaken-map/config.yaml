@@ -27,6 +27,7 @@ research:
   min_score: 8              # only show topic ideas scored 8/10 or higher
 
 claude:
+  backend: "plan"            # plan = your Claude subscription (no API bills) | api = pay-per-use API key
   model: "claude-opus-5-5"
   # How hard Claude thinks. low | medium | high | xhigh | max
   effort_research: "high"

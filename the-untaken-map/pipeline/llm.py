@@ -10,6 +10,10 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import subprocess
+import tempfile
 
 import anthropic
 
@@ -48,6 +52,9 @@ def ask(
 ) -> str | dict:
     """Send one prompt to Claude. Returns text, or a dict when json_schema is given."""
     cfg = config()["claude"]
+    if cfg.get("backend", "plan") != "api":
+        return _ask_plan(prompt, system=system, effort=effort, web_search=web_search,
+                         json_schema=json_schema, label=label)
     output_config: dict = {"effort": effort}
     if json_schema:
         output_config["format"] = {"type": "json_schema", "schema": json_schema}
@@ -117,3 +124,56 @@ def _log_cost(resp, label: str) -> None:
     usd += searches * PRICE_WEB_SEARCH
     record_cost("claude", label, usd, f"model={resp.model} in={tokens_in} out={u.output_tokens} searches={searches}")
     log(f"  Claude '{label}': {u.output_tokens} output tokens, {searches} searches, ~${usd:.3f}")
+
+
+# ---------- Claude plan (subscription) through the Claude Code app, no API billing ----------
+
+def _ask_plan(prompt: str, *, system: str, effort: str, web_search: bool,
+              json_schema: dict | None, label: str) -> str | dict:
+    exe = shutil.which("claude") or next(
+        (x for x in (os.path.expanduser("~/.local/bin/claude"), "/usr/local/bin/claude",
+                     "/usr/bin/claude") if os.path.exists(x)), None)
+    if not exe:
+        raise ClaudeError("Claude Code is not installed on the server. Send /update in Telegram (it installs it)")
+    cfg = config()["claude"]
+    tools = "WebSearch,WebFetch" if web_search else ""
+    cmd = [exe, "-p", "--output-format", "json", "--no-session-persistence",
+           "--model", cfg.get("plan_model", cfg["model"]), "--effort", effort,
+           "--tools", tools, "--strict-mcp-config"]
+    if tools:
+        cmd += ["--allowedTools", tools]
+    if system:
+        cmd += ["--append-system-prompt", system]
+    if json_schema:
+        cmd += ["--json-schema", json.dumps(json_schema)]
+    env = dict(os.environ)
+    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):   # never bill the API
+        env.pop(k, None)
+    env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = "64000"
+    log(f"  Claude (your plan) '{label}'...")
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            r = subprocess.run(cmd, input=prompt, capture_output=True, text=True,
+                               env=env, cwd=tmp, timeout=3600)
+        except subprocess.TimeoutExpired:
+            raise ClaudeError(f"Claude took over an hour on '{label}'. Try again later.")
+    try:
+        out = json.loads(r.stdout)
+    except json.JSONDecodeError:
+        out = {"is_error": True, "result": (r.stdout or r.stderr)[-800:]}
+    if out.get("is_error") or r.returncode != 0:
+        msg = str(out.get("result") or r.stderr)[-600:]
+        low = msg.lower()
+        if "login" in low or "auth" in low or "api key" in low:
+            raise ClaudeError("Claude is not logged in on the server. Run: claude   then type /login")
+        if "limit" in low:
+            raise ClaudeError("Your Claude plan's usage limit is reached. It continues automatically "
+                              "after the limit resets (usually within 5 hours).")
+        raise ClaudeError(f"Claude failed on '{label}': {msg}")
+    record_cost("claude-plan", label, 0.0, "included in Claude plan")
+    if json_schema:
+        data = out.get("structured_output")
+        if data is None:
+            data = json.loads(out.get("result", ""))
+        return data
+    return (out.get("result") or "").strip()
