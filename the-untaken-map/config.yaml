@@ -50,6 +50,7 @@ gomotion:
   background: "vintage"      # blue | cinematic | vintage | light | grid
   animations: true           # animated maps, charts, captions
   subtitles: true            # burned-in subtitles
+  no_music: true             # no background music (set false to bring it back)
   music_style: "documentary" # epic | documentary | tension | sad | chill | upbeat
   music_volume: 0.03
   max_credits_per_video: 260 # safety limit - refuses to order anything pricier

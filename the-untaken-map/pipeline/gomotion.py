@@ -192,11 +192,13 @@ def run(p: Project) -> None:
             "background": g["background"],
             "animations": g["animations"],
             "subtitles": g["subtitles"],
-            "music_style": g["music_style"],
-            "music_volume": g["music_volume"],
             "max_cost_credits": g["max_credits_per_video"],
             "external_id": f"untaken-map-{p.slug}"[:128],
         }
+        if g.get("no_music", True):      # owner's choice: no background music
+            args["no_music"] = True
+        else:
+            args.update(music_style=g["music_style"], music_volume=g["music_volume"])
         res = call("create_video", args)
         state.update(video_id=res["id"], estimated_cost=cost)
         write_json(p.path("gomotion.json"), state)
