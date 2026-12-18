@@ -30,6 +30,24 @@ SCRIPT STRUCTURE (proven formula, ~28 minutes):
 9. PAYOFF: resolve every clue teased in step 4. Close on one memorable line
    about the map that never happened. No generic "thanks for watching" outro.
 
+RETENTION (keep viewers watching to the end):
+- First 30 seconds: the cold open plus the core question must be done by ~80 words.
+  Make the viewer feel they will lose something if they leave.
+- OPEN LOOPS: always keep at least one unanswered question running. Before
+  closing one loop, open the next ("That solved one problem. It created a bigger one.").
+- MINI-CLIFFHANGER at the end of EVERY chapter (every 2-4 minutes): a surprising
+  fact, a reversal, or a question answered in the next chapter
+  ("And then a telegram arrived that changed everything."). Never end a chapter flat.
+- RE-HOOK around the 1/3 and 2/3 marks: one sentence reminding the viewer of the
+  big question and promising the answer is getting closer.
+- STAKES: say plainly what would have been different on today's map if it had
+  gone the other way. Make it personal and concrete (cities, borders, people).
+- PATTERN BREAKS every ~90 seconds: switch between a close-up human moment,
+  a zoom-out to the map, a hard number, and a short punchy line.
+- Save the strongest fact or twist for the last third, not the first.
+- Cliffhangers must be TRUE: tease only real facts from the dossier. No fake
+  suspense and no clickbait promises the video does not pay off.
+
 VOICE:
 - Calm, confident narrator. Short and medium sentences. Plain English a
   14-year-old can follow. Concrete numbers, names, places, dates.
