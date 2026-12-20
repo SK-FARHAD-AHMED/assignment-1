@@ -1,0 +1,2 @@
+Oswald, Courier Prime and Montserrat are licensed under the SIL Open Font License 1.1
+(https://openfontlicense.org). Sources: github.com/google/fonts (ofl/oswald, ofl/courierprime, ofl/montserrat).

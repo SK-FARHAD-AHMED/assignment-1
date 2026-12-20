@@ -6,3 +6,8 @@ pillow>=10.0
 google-api-python-client>=2.100
 google-auth-oauthlib>=1.2
 mcp>=2.3
+# cinematic scenes (skills/cinematic-documentary)
+numpy>=1.26
+scipy>=1.11
+shapely>=2.0
+faster-whisper>=1.0

@@ -133,3 +133,16 @@ competitor_titles:
   - "The Real Reason Argentina Welcomed Hitler's Men"
   - "The Real Reason Germany Got Rich After Losing the War"
   - "The Real Reason Mengele Was Never Caught"
+
+# ------------------------------------------------------------
+# Cinematic scenes (your cinematic-documentary skill) laid over the GoMotion video:
+# archival photos in polaroid frames, red typewriter tags, big years, glowing maps.
+# Made on your Claude plan; no GoMotion credits. The plain GoMotion video is kept too.
+# ------------------------------------------------------------
+cinematic:
+  enabled: true
+  intro_seconds: 75          # the opening is always cinematic (up to this long)
+  extra_scenes: 3            # strong moments later in the video
+  extra_seconds: 45          # max length of each later scene
+  model: "sonnet"            # Claude model that builds the scenes
+  procs: 2                   # CPU workers while rendering (2 is safe on a 2 GB server)

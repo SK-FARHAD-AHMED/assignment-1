@@ -25,9 +25,9 @@ from __future__ import annotations
 import argparse
 import sys
 
-from pipeline import (assemble, competitors, gomotion, package, research, script, telegram, visuals,
+from pipeline import (assemble, cinematic, competitors, gomotion, package, research, script, telegram, visuals,
                       voice, youtube)
-from pipeline.common import Project, all_projects, config, log, month_spend
+from pipeline.common import Project, all_projects, config, log, month_spend, write_json
 from pipeline.llm import ClaudeError
 
 
@@ -65,6 +65,15 @@ def cmd_produce(a):
     p = Project(a.slug)
     if config()["engine"] == "gomotion":
         gomotion.run(p)
+        try:
+            cinematic.run(p)
+        except ClaudeError:
+            raise                      # plan limit or login: tried again on the next run
+        except Exception as e:         # never lose a finished video over the extra scenes
+            log(f"Cinematic scenes skipped: {e}")
+            telegram.send(f"🎬 Cinematic scenes skipped for '{p.topic['title']}' ({str(e)[:300]}). "
+                          "The normal GoMotion video is used.")
+            write_json(p.path("cinematic/state.json"), {"done": True, "skipped": str(e)[:500]})
     else:
         voice.run(p)
         visuals.run(p)
@@ -130,11 +139,20 @@ def cmd_check(_):
         print("FAIL .env file not found"); return
     if os.name != "nt" and env.stat().st_mode & (stat.S_IRWXG | stat.S_IRWXO):
         print("WARN .env can be read by other users. Fix with:  chmod 600 .env")
-    print(f"Claude key   {mask(os.environ.get('ANTHROPIC_API_KEY'))}", end="  ")
     import anthropic
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    if config()["claude"].get("backend", "plan") != "api":
+        print("Claude plan  ", end="")
+        try:
+            from pipeline.llm import ask
+            ask("Reply with the word OK.", effort="low", label="check")
+            print("OK (scripts use your Claude subscription, no API bills)")
+        except ClaudeError as e:
+            ok = False; print(f"FAIL ({e})")
+    elif not os.environ.get("ANTHROPIC_API_KEY"):
+        print("Claude key   (missing)", end="  ")
         ok = False; print("FAIL (ANTHROPIC_API_KEY is empty in .env)")
     else:
+        print(f"Claude key   {mask(os.environ.get('ANTHROPIC_API_KEY'))}", end="  ")
         try:
             client().models.retrieve(config()["claude"]["model"])  # free call
             print("OK")

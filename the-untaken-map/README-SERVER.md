@@ -135,3 +135,13 @@ python run.py list ; python run.py approve-script <name> ; python run.py upload 
 ```
 
 Logs are in `logs/`. If something failed, run the same command again. Finished steps are never repeated or paid twice.
+
+## Claude plan and cinematic scenes
+
+- Scripts are written with your **Claude subscription** through Claude Code (no API bills).
+  Log in once on the server: `~/.local/bin/claude auth login --claudeai`
+  (the login lasts about a month; run the same line again when `/check` says it expired).
+- After GoMotion finishes a video, the **cinematic-documentary** skill (in `skills/`) builds
+  the opening (~75 s) and up to 3 key moments as archival-photo / map scenes and lays them over
+  the GoMotion picture. The voice is unchanged, no GoMotion credits are used, and the original
+  is kept as `video_gomotion.mp4`. Turn it off with `cinematic: enabled: false` in config.yaml.

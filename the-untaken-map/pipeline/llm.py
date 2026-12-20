@@ -128,13 +128,37 @@ def _log_cost(resp, label: str) -> None:
 
 # ---------- Claude plan (subscription) through the Claude Code app, no API billing ----------
 
-def _ask_plan(prompt: str, *, system: str, effort: str, web_search: bool,
-              json_schema: dict | None, label: str) -> str | dict:
+def claude_exe() -> str:
     exe = shutil.which("claude") or next(
         (x for x in (os.path.expanduser("~/.local/bin/claude"), "/usr/local/bin/claude",
                      "/usr/bin/claude") if os.path.exists(x)), None)
     if not exe:
         raise ClaudeError("Claude Code is not installed on the server. Send /update in Telegram (it installs it)")
+    return exe
+
+
+def plan_env() -> dict:
+    """Environment for Claude Code that can only use the Claude plan, never the paid API."""
+    env = dict(os.environ)
+    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+        env.pop(k, None)
+    env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = "64000"
+    return env
+
+
+def plan_error(msg: str) -> ClaudeError:
+    low = msg.lower()
+    if "login" in low or "api key" in low or "authenticat" in low:
+        return ClaudeError("Claude is not logged in on the server. Run: ~/.local/bin/claude auth login --claudeai")
+    if "limit" in low:
+        return ClaudeError("Your Claude plan's usage limit is reached. It continues automatically "
+                           "after the limit resets (usually within 5 hours).")
+    return ClaudeError(msg[-600:])
+
+
+def _ask_plan(prompt: str, *, system: str, effort: str, web_search: bool,
+              json_schema: dict | None, label: str) -> str | dict:
+    exe = claude_exe()
     cfg = config()["claude"]
     tools = "WebSearch,WebFetch" if web_search else ""
     cmd = [exe, "-p", "--output-format", "json", "--no-session-persistence",
@@ -146,10 +170,7 @@ def _ask_plan(prompt: str, *, system: str, effort: str, web_search: bool,
         cmd += ["--append-system-prompt", system]
     if json_schema:
         cmd += ["--json-schema", json.dumps(json_schema)]
-    env = dict(os.environ)
-    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):   # never bill the API
-        env.pop(k, None)
-    env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = "64000"
+    env = plan_env()
     log(f"  Claude (your plan) '{label}'...")
     with tempfile.TemporaryDirectory() as tmp:
         try:
@@ -162,14 +183,8 @@ def _ask_plan(prompt: str, *, system: str, effort: str, web_search: bool,
     except json.JSONDecodeError:
         out = {"is_error": True, "result": (r.stdout or r.stderr)[-800:]}
     if out.get("is_error") or r.returncode != 0:
-        msg = str(out.get("result") or r.stderr)[-600:]
-        low = msg.lower()
-        if "login" in low or "auth" in low or "api key" in low:
-            raise ClaudeError("Claude is not logged in on the server. Run: claude   then type /login")
-        if "limit" in low:
-            raise ClaudeError("Your Claude plan's usage limit is reached. It continues automatically "
-                              "after the limit resets (usually within 5 hours).")
-        raise ClaudeError(f"Claude failed on '{label}': {msg}")
+        e = plan_error(str(out.get("result") or r.stderr))
+        raise ClaudeError(f"Claude failed on '{label}': {e}")
     record_cost("claude-plan", label, 0.0, "included in Claude plan")
     if json_schema:
         data = out.get("structured_output")

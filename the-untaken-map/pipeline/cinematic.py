@@ -1,0 +1,310 @@
+"""Cinematic scenes on top of the GoMotion video (the owner's "cinematic-documentary" skill).
+
+After GoMotion delivers video.mp4, this stage:
+  1. transcribes the narration (word timings),
+  2. picks the intro plus a few strong moments later in the video,
+  3. lets Claude Code (on your Claude plan) build each scene with the skill in
+     skills/cinematic-documentary: archival photos in polaroid frames, red typewriter
+     tags, big years, glowing map explainers, film grain,
+  4. lays those scenes over the GoMotion picture. The GoMotion voice stays untouched.
+
+No GoMotion credits are used. If anything fails, the plain GoMotion video is kept,
+so a video is never lost or paid twice. The original is saved as video_gomotion.mp4.
+"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+import sys
+
+import requests
+
+from .common import DATA, ROOT, Project, config, log, media_duration, read_json, write_json
+from .llm import ClaudeError, ask, claude_exe, plan_env, plan_error
+
+SKILL = ROOT / "skills" / "cinematic-documentary"
+MAP_DIR = DATA / "cinematic_map"
+MAP_FILES = ("ne_10m_land", "ne_50m_admin_0_countries")
+MAP_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/{}.geojson"
+
+DEFAULTS = {
+    "enabled": True,
+    "intro_seconds": 75,     # the cold open is always cinematic (up to this long)
+    "extra_scenes": 3,       # strong moments later in the video
+    "extra_seconds": 45,     # max length of each later scene
+    "model": "sonnet",       # Claude model that builds the scenes (on your plan)
+    "procs": 2,              # CPU workers for rendering (2 is safe for a 2 GB server)
+    "whisper_model": "base",
+}
+
+
+def settings() -> dict:
+    return {**DEFAULTS, **(config().get("cinematic") or {})}
+
+
+# ---------------------------------------------------------------- setup
+
+def ensure_setup() -> None:
+    MAP_DIR.mkdir(parents=True, exist_ok=True)
+    for f in MAP_FILES:
+        dst = MAP_DIR / f"{f}.geojson"
+        if dst.exists() and dst.stat().st_size > 1000:
+            continue
+        log(f"  downloading map data {f}...")
+        r = requests.get(MAP_URL.format(f), timeout=300)
+        r.raise_for_status()
+        dst.write_bytes(r.content)
+    for mod in ("numpy", "scipy", "shapely", "faster_whisper"):
+        try:
+            __import__(mod)
+        except ImportError:
+            raise RuntimeError(f"Python package '{mod}' missing. Send /update in Telegram.")
+    if not shutil.which("ffmpeg"):
+        raise RuntimeError("ffmpeg is missing on the server.")
+
+
+# ---------------------------------------------------------------- transcript
+
+def transcribe(p: Project) -> list[dict]:
+    out = p.path("cinematic/words_full.json")
+    words = read_json(out)
+    if words:
+        return words
+    from faster_whisper import WhisperModel
+    import numpy as np
+    log("  transcribing the narration (word timings)...")
+    pcm = np.frombuffer(subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(p.path("video.mp4")), "-vn", "-ac", "1", "-ar", "16000",
+         "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32)
+    model = WhisperModel(settings()["whisper_model"], device="cpu", compute_type="int8")
+    segs, _ = model.transcribe(pcm, word_timestamps=True, language="en")
+    words = [{"w": w.word.strip(), "s": round(w.start, 2), "e": round(w.end, 2)}
+             for s in segs for w in (s.words or [])]
+    if not words:
+        raise RuntimeError("Could not hear any narration in the video.")
+    write_json(out, words)
+    return words
+
+
+def sentences(words: list[dict]) -> list[dict]:
+    """Group words into sentences: {i0, i1 (inclusive), s, e, text}."""
+    out, start = [], 0
+    for i, w in enumerate(words):
+        if re.search(r'[.!?]["\')\]]*$', w["w"]) or i == len(words) - 1:
+            seg = words[start:i + 1]
+            out.append({"i0": start, "i1": i, "s": seg[0]["s"], "e": seg[-1]["e"],
+                        "text": " ".join(x["w"] for x in seg)})
+            start = i + 1
+    return out
+
+
+# ---------------------------------------------------------------- choosing scenes
+
+PICK_SCHEMA = {
+    "type": "object",
+    "properties": {"scenes": {"type": "array", "items": {
+        "type": "object",
+        "properties": {"first": {"type": "integer"}, "last": {"type": "integer"},
+                       "why": {"type": "string"}},
+        "required": ["first", "last", "why"], "additionalProperties": False}}},
+    "required": ["scenes"], "additionalProperties": False,
+}
+
+
+def plan_scenes(p: Project, words: list[dict]) -> list[dict]:
+    plan_file = p.path("cinematic/plan.json")
+    plan = read_json(plan_file)
+    if plan is not None:
+        return plan
+    cfg = settings()
+    sents = sentences(words)
+
+    # 1. the intro: whole sentences from the start, up to intro_seconds
+    n = 0
+    while n < len(sents) and sents[n]["e"] <= cfg["intro_seconds"]:
+        n += 1
+    n = max(n, 1)
+    scenes = [{"first": 0, "last": n - 1, "why": "intro"}]
+
+    # 2. later moments chosen by Claude
+    if cfg["extra_scenes"] > 0 and len(sents) > n + 10:
+        listing = "\n".join(f"[{k}] {s['s']:.0f}s: {s['text']}" for k, s in enumerate(sents) if k >= n)
+        res = ask(
+            f"""This is the narration of a 25-30 minute history documentary, one sentence per line
+with its sentence number and start time. Most of the video uses animated maps.
+Choose up to {cfg['extra_scenes']} passages that would look best as a cinematic archival
+sequence: real people, a famous photo-able event, a dramatic turning point, a big year or a
+journey across a map. Each passage is a run of whole consecutive sentences lasting
+{max(15, cfg['extra_seconds'] // 2)}-{cfg['extra_seconds']} seconds. Spread them out
+(at least 3 minutes apart) and never pick the final minute.
+
+SENTENCES:
+{listing}""",
+            effort="low", json_schema=PICK_SCHEMA, label="pick cinematic scenes", max_tokens=4000)
+        last_end = sents[n - 1]["e"]
+        for sc in sorted(res["scenes"], key=lambda x: x["first"]):
+            a, b = sc["first"], sc["last"]
+            if not (n <= a <= b < len(sents) - 2):
+                continue
+            while b > a and sents[b]["e"] - sents[a]["s"] > cfg["extra_seconds"]:
+                b -= 1
+            if sents[b]["e"] - sents[a]["s"] < 10 or sents[a]["s"] - last_end < 120:
+                continue
+            scenes.append({"first": a, "last": b, "why": sc["why"]})
+            last_end = sents[b]["e"]
+            if len(scenes) > cfg["extra_scenes"]:
+                break
+
+    # 3. turn sentence ranges into exact times (cut in the pauses between words)
+    plan = []
+    for k, sc in enumerate(scenes):
+        i0, i1 = sents[sc["first"]]["i0"], sents[sc["last"]]["i1"]
+        a = 0.0 if k == 0 else round((words[i0 - 1]["e"] + words[i0]["s"]) / 2, 2)
+        b = round((words[i1]["e"] + words[i1 + 1]["s"]) / 2, 2) if i1 + 1 < len(words) \
+            else round(words[i1]["e"] + 0.5, 2)
+        plan.append({"n": k, "start": a, "end": b, "i0": i0, "i1": i1, "why": sc["why"],
+                     "text": " ".join(w["w"] for w in words[i0:i1 + 1])})
+    write_json(plan_file, plan)
+    log("  cinematic scenes: " + ", ".join(f"{s['start']:.0f}-{s['end']:.0f}s" for s in plan))
+    return plan
+
+
+# ---------------------------------------------------------------- one scene
+
+AGENT_PROMPT = """You are making ONE short cinematic scene for the YouTube documentary channel
+"The Untaken Map" (map-first alternate-history geopolitics). The scene will be laid over part of
+a longer video, so the voice is already final: you only make the PICTURE.
+
+Video title: {title}
+This scene is {kind}. Its narration (also in words.json, times in seconds from 0):
+"{text}"
+
+Follow the skill instructions in {skill}/SKILL.md and its references (read style-guide.md,
+shot-schema.md and the example shots.json first), with these changes:
+- Skip setup (step 1), transcription (step 2, words.json is ready), sound (step 8) and delivery.
+- Always run the scripts with this Python, never plain python3:
+    {py} {skill}/scripts/source_images.py ...
+    {py} {skill}/scripts/docrender.py ...
+- Work only inside the current folder.
+- In shots.json set "duration": {dur}, "fade_in": {fade_in}, and "fade_out": [{no_fade}, 1.0]
+  (no fade to black at the end - the video continues). The last shot must end at {dur}.
+- Images: real archival photos from Wikimedia Commons of the actual subject. If an image
+  search finds nothing usable for a beat, use a `map` shot instead (maps need no photos).
+- Check every year, name and place you print on screen. Prefer map shots for places and journeys.
+- Do the preview step and fix problems you see before rendering.
+- Final step: render the full scene to video_noaudio.mp4 in this folder with
+    {py} {skill}/scripts/docrender.py shots.json video_noaudio.mp4
+When video_noaudio.mp4 exists and is {dur} seconds long, reply with the single word DONE."""
+
+
+def make_scene(p: Project, sc: dict, words: list[dict]) -> str | None:
+    """Returns the scene video path, or None if this scene could not be made."""
+    d = p.path(f"cinematic/scene{sc['n']}")
+    final = d / "video_noaudio.mp4"
+    dur = round(sc["end"] - sc["start"], 2)
+    if final.exists() and abs(media_duration(final) - dur) < 0.6:
+        return str(final)
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "img").mkdir(exist_ok=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(sc["start"]), "-to", str(sc["end"]),
+                    "-i", str(p.path("video.mp4")), "-vn", "-ac", "1", "-ar", "44100",
+                    str(d / "voiceover.mp3")], check=True)
+    write_json(d / "words.json", [{"w": w["w"], "s": round(max(0, w["s"] - sc["start"]), 2),
+                                   "e": round(max(0, w["e"] - sc["start"]), 2)}
+                                  for w in words[sc["i0"]:sc["i1"] + 1]])
+    cfg = settings()
+    py = sys.executable
+    prompt = AGENT_PROMPT.format(
+        title=p.topic["title"], kind="the opening hook" if sc["n"] == 0 else f"a key moment ({sc['why']})",
+        text=sc["text"], skill=SKILL, py=py, dur=dur, fade_in=0.6 if sc["n"] == 0 else 0,
+        no_fade=dur + 5)
+    tools = "Read,Write,Edit,Glob,Grep,Bash,WebSearch"
+    allowed = ["Read", "Write", "Edit", "Glob", "Grep", "WebSearch",
+               f"Bash({py} {SKILL}/scripts/*)", "Bash(ffprobe *)", "Bash(ls *)"]
+    env = plan_env()
+    env.update(DOC_MAP_DIR=str(MAP_DIR), PROCS=str(cfg["procs"]))
+    log(f"  scene {sc['n']} ({dur:.0f}s): Claude is building it with the cinematic skill...")
+    try:
+        r = subprocess.run(
+            [claude_exe(), "-p", "--output-format", "json", "--no-session-persistence",
+             "--model", cfg["model"], "--tools", tools, "--allowedTools", *allowed,
+             "--add-dir", str(SKILL), "--strict-mcp-config"],
+            input=prompt, capture_output=True, text=True, env=env, cwd=d, timeout=3 * 3600)
+        out = json.loads(r.stdout or "{}")
+        if out.get("is_error"):
+            raise plan_error(str(out.get("result")))
+    except subprocess.TimeoutExpired:
+        log(f"  scene {sc['n']} took too long - skipped")
+        return None
+    except json.JSONDecodeError:
+        log(f"  scene {sc['n']}: Claude gave no answer ({(r.stderr or '')[-300:]})")
+        return None
+    if not final.exists():
+        log(f"  scene {sc['n']} was not rendered - skipped. Claude said: {str(out.get('result'))[-300:]}")
+        return None
+    got = media_duration(final)
+    if abs(got - dur) > 0.6:
+        log(f"  scene {sc['n']} is {got:.1f}s instead of {dur:.1f}s - skipped")
+        return None
+    return str(final)
+
+
+# ---------------------------------------------------------------- put it together
+
+def composite(p: Project, scenes: list[tuple[dict, str]]) -> None:
+    src = p.path("video.mp4")
+    probe = json.loads(subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+         "-of", "json", str(src)], capture_output=True, text=True, check=True).stdout)["streams"][0]
+    w, h = probe["width"], probe["height"]
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(src)]
+    chain, last = [], "0:v"
+    for k, (sc, path) in enumerate(scenes, start=1):
+        cmd += ["-i", path]
+        chain.append(f"[{k}:v]scale={w}:{h},setsar=1,setpts=PTS-STARTPTS+{sc['start']}/TB[s{k}]")
+        chain.append(f"[{last}][s{k}]overlay=enable='between(t,{sc['start']},{sc['end']})'"
+                     f":eof_action=pass[v{k}]")
+        last = f"v{k}"
+    tmp = p.path("video_cinematic.part.mp4")
+    cmd += ["-filter_complex", ";".join(chain), "-map", f"[{last}]", "-map", "0:a?",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+            "-c:a", "copy", "-movflags", "+faststart", str(tmp)]
+    log("  combining the cinematic scenes with the GoMotion video...")
+    subprocess.run(cmd, check=True)
+    if abs(media_duration(tmp) - media_duration(src)) > 1.0:
+        tmp.unlink()
+        raise RuntimeError("Combined video has the wrong length - kept the GoMotion version.")
+    src.rename(p.path("video_gomotion.mp4"))
+    tmp.rename(src)
+
+
+def run(p: Project) -> None:
+    state_file = p.path("cinematic/state.json")
+    state = read_json(state_file, {})
+    if state.get("done") or not settings()["enabled"] or not p.path("video.mp4").exists():
+        return
+    if p.path("video_gomotion.mp4").exists():   # combined earlier but state not saved
+        write_json(state_file, {**state, "done": True})
+        return
+    ensure_setup()
+    words = transcribe(p)
+    plan = plan_scenes(p, words)
+    made = []
+    for sc in plan:
+        try:
+            path = make_scene(p, sc, words)
+        except ClaudeError:
+            raise                      # plan limit / login: retry on the next automatic run
+        except Exception as e:         # one bad scene never blocks the video
+            log(f"  scene {sc['n']} failed: {e}")
+            path = None
+        if path:
+            made.append((sc, path))
+        elif sc["n"] == 0:
+            log("  intro scene could not be made")
+    if made:
+        composite(p, made)
+    write_json(state_file, {"done": True, "scenes": [s["n"] for s, _ in made]})
+    log(f"Cinematic scenes added: {len(made)} of {len(plan)}")
