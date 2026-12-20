@@ -156,3 +156,35 @@ def reject_topic(topic_id: int) -> None:
         if t["id"] == topic_id:
             t["status"] = "rejected"
     save_topics(topics)
+
+
+def make_topic(title: str) -> Project:
+    """The owner picked the title: research the angle for it and start the video (script next).
+    The script still comes to Telegram for approval before anything is paid."""
+    title = title.strip()[:100]
+    if not title:
+        raise SystemExit("Send a title, e.g. /make Why Cuba Never Took Guantanamo Back From America")
+    for p in all_projects():
+        if p.topic["title"].strip().lower() == title.lower():
+            raise SystemExit(f"There is already a video called '{title}'.")
+    one = {**IDEA_SCHEMA["properties"]["ideas"]["items"]}
+    idea = ask(
+        f"""{channel_brief()}
+
+The channel owner chose this video title: "{title}"
+Use web search to research it, then fill in the fields for this one video. Keep the title
+exactly as given. Find the real paradox, the usual answer and the deeper answer with good sources.
+Be original: our own angle and wording, never copy another channel's script.""",
+        effort=config()["claude"]["effort_research"],
+        web_search=True,
+        json_schema=one,
+        max_tokens=8000,
+        label="topic research (owner's title)",
+    )
+    existing = load_topics()
+    idea.update(title=title, id=max([t["id"] for t in existing], default=0) + 1,
+                status="approved", found=dt.datetime.now().isoformat(timespec="seconds"))
+    save_topics(existing + [idea])
+    p = Project.create(idea)
+    log(f"New video started: {title}")
+    return p

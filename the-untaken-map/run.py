@@ -112,6 +112,21 @@ def cmd_auto(_):
             break
 
 
+def cmd_make(a):
+    """Start a video from a title the owner chose (from Telegram: /make <title>)."""
+    title = " ".join(a.title)
+    try:
+        p = research.make_topic(title)
+    except (ClaudeError, SystemExit) as e:
+        log(f"!! {e}")
+        telegram.error(f"New video '{title}'", e)
+        return
+    telegram.send(f"🎬 Started <b>{telegram.esc(p.topic['title'])}</b>.\n"
+                  "Writing and fact-checking the script now - you'll get it here to approve "
+                  "(about 30-60 minutes).")
+    telegram.spawn(["auto"])
+
+
 def cmd_list(_):
     for p in all_projects():
         st = p.status
@@ -222,6 +237,7 @@ def main():
     for name in ("write", "approve-script", "produce"):
         sub.add_parser(name).add_argument("slug")
     s = sub.add_parser("upload"); s.add_argument("slug"); s.add_argument("--schedule", action="store_true")
+    s = sub.add_parser("make"); s.add_argument("title", nargs="+")
     s = sub.add_parser("revise"); s.add_argument("slug"); s.add_argument("--notes", required=True)
     for name in ("auto", "comments-draft", "comments-post", "list", "costs", "cleanup", "youtube-login", "check",
                  "competitors", "telegram-link", "bot"):
@@ -238,6 +254,7 @@ def main():
         "produce": cmd_produce,
         "upload": lambda a: youtube.upload(Project(a.slug), schedule=a.schedule),
         "auto": cmd_auto,
+        "make": cmd_make,
         "comments-draft": lambda a: youtube.draft_replies(),
         "comments-post": lambda a: youtube.post_replies(),
         "list": cmd_list,

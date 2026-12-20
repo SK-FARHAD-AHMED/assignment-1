@@ -197,7 +197,8 @@ def mark_youtube_login() -> None:
 
 HELP = """🤖 <b>The Untaken Map bot</b>
 /status - every video and what it waits for
-/find - research 10 new topic ideas (~$1)
+/find - research 10 new topic ideas
+/make TITLE - make a video with your own title
 /find Cold War - ideas on a theme
 /topics - show ideas waiting for you
 /competitors - what works on similar channels
@@ -325,6 +326,12 @@ def on_text(text: str, state: dict) -> None:
     elif cmd == "/find":
         send("🔎 Researching competitors and topics... about 5-10 minutes.")
         spawn(["find-topics"] + (["--focus", rest] if rest else []))
+    elif cmd == "/make":
+        if not rest:
+            send("Send the title after /make, e.g.\n/make Why Cuba Never Took Guantanamo Back From America")
+        else:
+            send(f"🔎 Researching <b>{esc(rest)}</b>... the script comes to you for approval.")
+            spawn(["make"] + rest.split())
     elif cmd == "/topics":
         pending = [t for t in research.load_topics() if t["status"] == "pending"]
         send_topics(pending) if pending else send("No ideas waiting. Send /find.")
