@@ -35,7 +35,18 @@ cp -r "$SRC"/. "$DIR"/
 sed -i 's/\r$//' ./*.sh
 
 echo "== Installing libraries"
-.venv/bin/pip install -q -r requirements.txt
+tell() { .venv/bin/python -c "import sys; from pipeline import telegram; telegram.send(sys.argv[1])" "$1" || true; }
+PIPLOG="$(mktemp)"
+if ! .venv/bin/pip install --no-cache-dir -q -r requirements.txt >"$PIPLOG" 2>&1; then
+  cat "$PIPLOG"
+  echo "Some libraries failed - installing the rest one by one"
+  grep -vE '^\s*(#|$)' requirements.txt | while read -r req; do
+    .venv/bin/pip install --no-cache-dir -q "$req" >>"$PIPLOG" 2>&1 || echo "   FAILED: $req"
+  done | tee -a "$PIPLOG"
+  tell "⚠️ Some libraries did not install (the cinematic scenes may be skipped until fixed):
+$(grep -E 'FAILED|rror' "$PIPLOG" | tail -n 8)"
+fi
+rm -f "$PIPLOG"
 # Claude Code app: lets the program use your Claude plan instead of paid API credits
 if ! command -v claude >/dev/null && [ ! -x "$HOME/.local/bin/claude" ]; then
   echo "Installing Claude Code..."
