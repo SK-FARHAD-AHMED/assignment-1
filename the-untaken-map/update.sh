@@ -3,6 +3,7 @@
 # Keeps your keys (.env), YouTube login (secrets/), ideas (data/), videos (projects/) and logs.
 # Run on the server:  bash update.sh      (or send /update to the Telegram bot)
 set -euo pipefail
+export HOME="${HOME:-$(getent passwd "$(id -u)" | cut -d: -f6)}"   # the bot service has no HOME
 cd "$(dirname "$0")"
 DIR="$(pwd)"
 URL="https://github.com/sk-farhad-ahmed/assignment-1/archive/refs/heads/ccr-94788759-01lpbq.zip"
