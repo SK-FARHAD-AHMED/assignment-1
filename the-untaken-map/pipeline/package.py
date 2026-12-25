@@ -6,6 +6,7 @@ Outputs: metadata.json, thumbnail_1.jpg ... thumbnail_3.jpg
 from __future__ import annotations
 
 import io
+import re
 
 import requests
 from PIL import Image, ImageDraw, ImageEnhance
@@ -27,8 +28,9 @@ META_SCHEMA = {
         "thumbnail_subject": {"type": "string"},
         "thumbnail_prompt": {"type": "string"},
         "pinned_comment": {"type": "string"},
+        "hashtags": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["title", "alt_titles", "description_intro", "tags", "thumbnail_texts",
+    "required": ["title", "alt_titles", "description_intro", "tags", "hashtags", "thumbnail_texts",
                  "thumbnail_image_queries", "thumbnail_subject", "thumbnail_prompt", "pinned_comment"],
     "additionalProperties": False,
 }
@@ -57,6 +59,7 @@ Write YouTube packaging for this documentary.
 - alt_titles: 3 other strong options.
 - description_intro: 2 short paragraphs (what the video answers + why it matters). No hashtags spam.
 - tags: 15 search phrases people actually type.
+- hashtags: 2 hashtags for this video's subject, CamelCase, no # sign, e.g. "GuantanamoBay", "CubanHistory".
 - thumbnail_texts: 3 options, each 2-4 BIG words (not repeating the title), e.g. "NEVER TAKEN", "HE BLINKED".
 - thumbnail_image_queries: 3 Wikimedia Commons searches for a dramatic main image (a face or a map).
 - thumbnail_subject: one sentence - what the thumbnail shows (a dramatic map of the place,
@@ -84,20 +87,61 @@ FACT-CHECK NOTES (for sources):
     sources = fc.split("## Verified highlights")[-1].strip() if "## Verified highlights" in fc else ""
     if sources:
         lines += ["SOURCES", sources, ""]
-    credits = read_json(p.path("credits.json"), {})
-    if credits:
-        lines += ["IMAGE CREDITS (Wikimedia Commons)"]
-        lines += [f"- {c['artist'] or 'Unknown'} - {c['license']} - {c['page']}" for c in credits.values()]
-        lines += [""]
-    if config()["engine"] == "gomotion":
-        lines += ["Footage and music via GoMotion. Narration voice is AI-generated."]
-    else:
-        lines += ["Narration voice is AI-generated."]
-    lines += ["Script researched and fact-checked by the channel."]
+    lines += credit_lines(p) + [""]
+    lines += [about_line(), ""]
+    tags = ["TheUntakenMap"] + [re.sub(r"[^A-Za-z0-9]", "", h) for h in meta.get("hashtags", [])][:2]
+    lines += [" ".join("#" + t for t in tags if t)]
     meta["description"] = "\n".join(lines)[:4900]  # YouTube limit is 5000
     meta["tags"] = _fit_tags(meta["tags"])
     write_json(out, meta)
     return meta
+
+
+def _clean(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", text or "")).strip()
+
+
+def credit_lines(p: Project) -> list[str]:
+    """Credits like the big documentary channels: images, maps, footage, voice."""
+    out = ["CREDITS"]
+    seen, images = set(), []
+    for c in read_json(p.path("credits.json"), {}).values():
+        images.append(f"{_clean(c.get('artist')) or 'Unknown'} - {c['license']} - {c['page']}")
+    for f in sorted(p.dir.glob("cinematic/scene*/credits.json")):
+        if not (f.parent / "video_noaudio.mp4").exists():
+            continue
+        for c in read_json(f, []):
+            if c.get("source") in seen:
+                continue
+            seen.add(c.get("source"))
+            images.append(f"{_clean(c.get('artist'))[:80] or 'Unknown'} - {c.get('license') or 'see page'} - {c.get('source')}")
+    if images:
+        out += ["Archival images (Wikimedia Commons):"] + [f"- {x}" for x in images[:40]]
+    if any(p.dir.glob("cinematic/scene*/video_noaudio.mp4")):
+        out += ["Maps: Natural Earth (public domain)."]
+    if config()["engine"] == "gomotion":
+        out += ["Footage and animation via GoMotion. Narration voice is AI-generated."]
+    else:
+        out += ["Narration voice is AI-generated."]
+    out += ["Script researched and fact-checked by the channel."]
+    return out
+
+
+def about_line() -> str:
+    c = config()["channel"]
+    line = (f"{c['name']} makes map-first documentaries about the wars, deals and borders that "
+            f"almost happened. {c['tagline']}")
+    handle = c.get("handle")
+    if not handle:
+        try:
+            from .youtube import service
+            items = service().channels().list(part="snippet", mine=True).execute().get("items", [])
+            handle = items[0]["snippet"].get("customUrl", "") if items else ""
+        except (Exception, SystemExit):
+            handle = ""
+    if handle:
+        line += f"\nSubscribe: https://www.youtube.com/{handle if handle.startswith('@') else '@' + handle}"
+    return line
 
 
 def _fit_tags(tags: list[str]) -> list[str]:
