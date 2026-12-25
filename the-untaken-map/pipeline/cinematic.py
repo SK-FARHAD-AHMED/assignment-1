@@ -32,12 +32,17 @@ MAP_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master
 DEFAULTS = {
     "enabled": True,
     "intro_seconds": 75,     # the cold open is always cinematic (up to this long)
-    "extra_scenes": 3,       # strong moments later in the video
+    "extra_scenes": 6,       # strong moments later in the video
     "extra_seconds": 45,     # max length of each later scene
     "model": "sonnet",       # Claude model that builds the scenes (on your plan)
     "procs": 2,              # CPU workers for rendering (2 is safe for a 2 GB server)
     "whisper_model": "base",
+    "grade": True,           # one warm film look with grain over the WHOLE video
 }
+
+# warm documentary film look: slight sepia warmth, lifted contrast, soft vignette, fine grain
+GRADE = ("lutyuv=y='clip((val-128)*1.06+128,16,235)':u='(val-128)*0.85+124':v='(val-128)*0.85+133',"
+         "vignette=PI/7:eval=init,noise=c0s=6:c0f=t")   # YUV-only: fast on a 2-CPU server
 
 
 def settings() -> dict:
@@ -192,6 +197,19 @@ shot-schema.md and the example shots.json first), with these changes:
   (no fade to black at the end - the video continues). The last shot must end at {dur}.
 - Images: real archival photos from Wikimedia Commons of the actual subject. If an image
   search finds nothing usable for a beat, use a `map` shot instead (maps need no photos).
+- Use these documentary card styles where the narration fits (all with existing skill features):
+  * PERSON CARD when a key person is first named: a scrapbook portrait photo of them, plus a
+    `tags` label with NAME in capitals and a second tag with role and years
+    (e.g. "FIDEL CASTRO" / "PRIME MINISTER OF CUBA, 1959-76").
+  * DOCUMENT REVEAL for a treaty, telegram, memo or letter: a photo of the real document
+    (search Commons for it), a red `stamp` (TOP SECRET, EYES ONLY, CLASSIFIED or the year) and a
+    `tags` line quoting its key words exactly.
+  * NUMBER CARD for a striking figure (45 SQ MI, 2,000 DEAD, $4,085 A YEAR): a `headline` with
+    the number on a dark background, size 180-200.
+  * STATEMENT CARD for the line that answers a question or turns the story: a `headline` of
+    3-7 words from the narration.
+  * DATE TAG: whenever the story jumps to a new year or date, show it with `year` or a date tag.
+  Keep the voice in control: every card appears exactly when its words are spoken.
 - Check every year, name and place you print on screen. Prefer map shots for places and journeys.
 - Do the preview step and fix problems you see before rendering.
 - Final step: render the full scene to video_noaudio.mp4 in this folder with
@@ -267,6 +285,12 @@ def composite(p: Project, scenes: list[tuple[dict, str]]) -> None:
         chain.append(f"[{last}][s{k}]overlay=enable='between(t,{sc['start']},{sc['end']})'"
                      f":eof_action=pass[v{k}]")
         last = f"v{k}"
+    if settings().get("grade", True):
+        chain.append(f"[{last}]{GRADE}[graded]")
+        last = "graded"
+    if not chain:
+        chain.append("[0:v]null[plain]")
+        last = "plain"
     tmp = p.path("video_cinematic.part.mp4")
     cmd += ["-filter_complex", ";".join(chain), "-map", f"[{last}]", "-map", "0:a?",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
@@ -304,7 +328,7 @@ def run(p: Project) -> None:
             made.append((sc, path))
         elif sc["n"] == 0:
             log("  intro scene could not be made")
-    if made:
+    if made or settings().get("grade", True):
         composite(p, made)
     write_json(state_file, {"done": True, "scenes": [s["n"] for s, _ in made]})
     log(f"Cinematic scenes added: {len(made)} of {len(plan)}")
