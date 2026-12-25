@@ -21,11 +21,14 @@ SRC="$(find "$TMP/x" -mindepth 2 -maxdepth 2 -type d -name the-untaken-map | hea
 echo "== Backing up everything first"
 BACKUP="/root/untaken-backups/backup-$(date +%Y-%m-%d-%H%M%S).tar.gz"
 mkdir -p /root/untaken-backups && chmod 700 /root/untaken-backups
-tar -czf "$BACKUP" --exclude=.venv --exclude='projects/*/video.mp4' --exclude='projects/*/*.part' \
-  -C "$(dirname "$DIR")" "$(basename "$DIR")"
+ls -1t /root/untaken-backups/backup-*.tar.gz 2>/dev/null | tail -n +5 | xargs -r rm -f   # keep the newest 4
+# videos, audio and pictures are left out: the update never touches them, and they would fill the disk
+tar -czf "$BACKUP" --exclude=.venv --exclude='*.mp4' --exclude='*.mp3' --exclude='*.wav' \
+  --exclude='*.m4a' --exclude='*.jpg' --exclude='*.jpeg' --exclude='*.png' --exclude='*.webp' \
+  --exclude='*.part' --exclude='*.tar.gz' -C "$(dirname "$DIR")" "$(basename "$DIR")" \
+  || { rm -f "$BACKUP"; echo "Backup failed (disk full?) - nothing changed."; exit 1; }
 chmod 600 "$BACKUP"   # it contains your keys
 echo "   saved: $BACKUP"
-ls -1t /root/untaken-backups/backup-*.tar.gz | tail -n +11 | xargs -r rm -f   # keep the newest 10
 
 # Your settings are never replaced. The newest default settings are saved next to them for reference.
 if [ -f config.yaml ]; then
