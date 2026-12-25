@@ -2,6 +2,8 @@
 # Download the newest version of the program from GitHub and install it.
 # Keeps your keys (.env), YouTube login (secrets/), ideas (data/), videos (projects/) and logs.
 # Run on the server:  bash update.sh      (or send /update to the Telegram bot)
+# Everything is inside main() so bash reads the whole script before it replaces itself.
+main() {
 set -euo pipefail
 export HOME="${HOME:-$(getent passwd "$(id -u)" | cut -d: -f6)}"   # the bot service has no HOME
 cd "$(dirname "$0")"
@@ -59,3 +61,6 @@ if systemctl is-enabled untaken-bot >/dev/null 2>&1; then
   systemctl restart untaken-bot
 fi
 echo "Updated. Test with:  .venv/bin/python run.py check"
+}
+main "$@"
+exit
