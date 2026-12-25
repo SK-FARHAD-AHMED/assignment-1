@@ -9,12 +9,13 @@ import io
 import re
 
 import requests
-from PIL import Image, ImageDraw, ImageEnhance
+from PIL import Image, ImageEnhance
 
 from .common import DATA, Project, config, fmt_timestamp, log, read_json, run_ffmpeg, write_json
+from . import thumbstyle
 from .llm import ask
 from .prompts import channel_brief
-from .visuals import commons_search, download, font, wrap
+from .visuals import commons_search, download
 
 META_SCHEMA = {
     "type": "object",
@@ -155,103 +156,135 @@ def _fit_tags(tags: list[str]) -> list[str]:
 
 
 def _reference_videos() -> list[str]:
-    """IDs of the competitors' biggest hits - the AI copies the style of their thumbnails."""
+    """IDs of the style channel's biggest hits (Okeanos first) - the AI copies their look."""
     data = read_json(DATA / "competitors.json", {})
-    vids = [v for c in data.get("channels", []) for v in c.get("videos", [])]
+    style = config()["thumbnail"].get("style_channel", "@okeanoshistory").lower()
+    chans = data.get("channels", [])
+    pick = [c for c in chans if c.get("handle", "").lower() == style] or chans
+    vids = [v for c in pick for v in c.get("videos", [])]
     return [v["id"] for v in sorted(vids, key=lambda v: -v.get("outlier", 0))[:3]]
 
 
-def ai_thumbnail(p: Project, meta: dict, text: str, out_name: str) -> bool:
-    """GoMotion AI thumbnail in the style of the competitors' top videos (free monthly quota first)."""
+def _download_image(url: str, dst) -> bool:
+    r = requests.get(url, timeout=120)
+    r.raise_for_status()
+    Image.open(io.BytesIO(r.content)).convert("RGB").resize((1280, 720)).save(dst, quality=94)
+    return True
+
+
+def _wait_thumb(job: dict) -> str | None:
     from . import gomotion
-    args = {"title": meta["title"], "text": text, "subject": meta.get("thumbnail_subject", ""),
-            "external_id": f"untaken-map-{p.slug}-{out_name}"[:128]}
-    refs = _reference_videos()
-    if refs:
-        args["reference_video_ids"] = refs
-    else:
-        args["reference_channel_url"] = config()["thumbnail"].get(
-            "reference_channel", "https://www.youtube.com/@okeanoshistory")
-        args["sort"] = "popular"
-    try:
-        job = gomotion.call("generate_thumbnail", args)
-        for _ in range(12):  # up to ~10 minutes
-            if job.get("status") in ("succeeded", "failed", "cancelled"):
-                break
-            job = gomotion.call("get_thumbnail", {"thumbnail_id": job["id"], "wait_s": 50})
-        url = (job.get("result") or {}).get("url")
-        if job.get("status") != "succeeded" or not url:
-            log(f"  AI thumbnail failed: {job.get('error')}")
-            return False
-        r = requests.get(url, timeout=120)
-        r.raise_for_status()
-        Image.open(io.BytesIO(r.content)).convert("RGB").resize((1280, 720)).save(p.path(out_name), quality=92)
-        log(f"  AI thumbnail saved: {out_name}")
+    for _ in range(12):  # up to ~10 minutes
+        if job.get("status") in ("succeeded", "failed", "cancelled"):
+            break
+        job = gomotion.call("get_thumbnail", {"thumbnail_id": job["id"], "wait_s": 50})
+    url = (job.get("result") or {}).get("url")
+    if job.get("status") != "succeeded" or not url:
+        log(f"  AI thumbnail failed: {job.get('error')}")
+        return None
+    return url
+
+
+def ai_art(p: Project, meta: dict, spec: dict, which: str) -> bool:
+    """Text-free AI artwork in the channel style. 'a' = from the master prompt,
+    'b' = imitating the style channel's top thumbnails. The headline is added by us."""
+    from . import gomotion
+    dst = p.path(f"thumb_art_{which}.jpg")
+    if dst.exists():
         return True
+    try:
+        if which == "a":
+            job = gomotion.call("generate_thumbnail_from_prompt", {
+                "title": meta["title"], "description": thumbstyle.prompt(spec), "lettering": "never",
+                "external_id": f"untaken-map-{p.slug}-art-a"[:128]})
+        else:
+            args = {"title": meta["title"], "with_text": False,
+                    "subject": thumbstyle.prompt(spec)[:300],
+                    "external_id": f"untaken-map-{p.slug}-art-b"[:128]}
+            refs = _reference_videos()
+            if refs:
+                args["reference_video_ids"] = refs
+            else:
+                args.update(reference_channel_url="https://www.youtube.com/@okeanoshistory", sort="popular")
+            job = gomotion.call("generate_thumbnail", args)
+        url = _wait_thumb(job)
+        if url and _download_image(url, dst):
+            log(f"  AI artwork saved: {dst.name}")
+            return True
     except Exception as e:  # never let a thumbnail stop the video
-        log(f"  AI thumbnail skipped ({type(e).__name__}: {e})"[:200])
-        return False
+        log(f"  AI artwork skipped ({type(e).__name__}: {e})"[:200])
+    return False
 
 
-def make_thumbnails(p: Project, meta: dict) -> None:
-    cfg = config()["thumbnail"]
-    if meta.get("thumbnail_prompt"):
-        p.path("thumbnail_prompt.txt").write_text(meta["thumbnail_prompt"], encoding="utf-8")
-    texts = meta["thumbnail_texts"][:3]
-    if config()["engine"] == "gomotion" and cfg.get("ai", True):
-        for n in (1, 2):  # two AI versions with different text; #3 is made locally
-            if not p.path(f"thumbnail_{n}.jpg").exists() and n <= len(texts):
-                ai_thumbnail(p, meta, texts[n - 1], f"thumbnail_{n}.jpg")
-    todo = [n for n in range(1, len(texts) + 1) if not p.path(f"thumbnail_{n}.jpg").exists()]
-    if not todo:
-        return
+def thumb_spec(p: Project, meta: dict) -> dict:
+    out = p.path("thumbnail_spec.json")
+    spec = read_json(out)
+    if spec:
+        return spec
+    script = p.path("script.md").read_text(encoding="utf-8")[:6000]
+    spec = ask(f"""{thumbstyle.SPEC_RULES}
+
+VIDEO TITLE: {meta['title']}
+SCRIPT (start):
+{script}""", effort=config()["claude"]["effort_light"], json_schema=thumbstyle.SPEC_SCHEMA,
+               max_tokens=3000, label="thumbnail plan")
+    while len(spec["text_options"]) < 3:
+        spec["text_options"].append(spec["text_options"][-1])
+    write_json(out, spec)
+    return spec
+
+
+def _fallback_art(p: Project, meta: dict) -> Image.Image:
+    """Free local artwork when the AI is unavailable: a strong archive photo or a video frame."""
     base = None
-    for q in meta["thumbnail_image_queries"]:
+    for q in meta.get("thumbnail_image_queries", []):
         for c in commons_search(q, limit=5):
             base = download(c["url"])
             if base:
                 break
         if base:
             break
-    if base is None:  # fall back to a frame from the video itself
-        shots = read_json(p.path("shots.json"), [])
-        real = [s for s in shots if "_card" not in s["image"] and "_map" not in s["image"]]
-        if real:
-            base = Image.open(p.dir / real[0]["image"])
-        else:
-            frame = p.path("thumb_source.jpg")
-            run_ffmpeg(["-ss", "60", "-i", str(p.path("video.mp4")), "-frames:v", "1", str(frame)])
-            base = Image.open(frame)
-
+    if base is None:
+        frame = p.path("thumb_source.jpg")
+        run_ffmpeg(["-ss", "60", "-i", str(p.path("video.mp4")), "-frames:v", "1", str(frame)])
+        base = Image.open(frame)
     W, H = 1280, 720
     base = base.convert("RGB")
     scale = max(W / base.width, H / base.height)
     base = base.resize((int(base.width * scale) + 1, int(base.height * scale) + 1))
     left, top = (base.width - W) // 2, (base.height - H) // 2
     base = base.crop((left, top, left + W, top + H))
-    base = ImageEnhance.Contrast(base).enhance(1.25)
-    base = ImageEnhance.Color(base).enhance(0.8)
+    return ImageEnhance.Color(ImageEnhance.Contrast(base).enhance(1.25)).enhance(0.8)
 
-    for n, text in enumerate(texts, 1):
-        if n not in todo:
-            continue
-        img = base.copy()
-        shade = Image.new("L", (W, H))
-        sd = ImageDraw.Draw(shade)
-        for x in range(W):  # dark gradient on the left for readable text
-            sd.line([(x, 0), (x, H)], fill=int(220 * max(0, 1 - x / (W * 0.75))))
-        img.paste((0, 0, 0), mask=shade)
-        d = ImageDraw.Draw(img)
-        fnt = font(118)
-        lines = wrap(d, text.upper(), fnt, int(W * 0.55))[:3]
-        y = (H - len(lines) * 128) // 2
-        d.rectangle([48, y - 30, 62, y + len(lines) * 128 - 10], fill=cfg["accent_color"])
-        for i, line in enumerate(lines):
-            color = cfg["accent_color"] if i == len(lines) - 1 else cfg["text_color"]
-            d.text((88, y + i * 128), line, font=fnt, fill=color, stroke_width=5, stroke_fill="#000000")
-        d.rectangle([0, 0, W - 1, H - 1], outline=cfg["accent_color"], width=8)
-        img.save(p.path(f"thumbnail_{n}.jpg"), quality=90)
-    log("Thumbnails: thumbnail_1.jpg .. thumbnail_3.jpg")
+
+def make_thumbnails(p: Project, meta: dict) -> None:
+    """3 thumbnails in ONE consistent channel style, for YouTube's Test & Compare:
+    1 = master-prompt art + headline A, 2 = style-channel art + headline A, 3 = art 1 + headline B."""
+    if all(p.path(f"thumbnail_{n}.jpg").exists() for n in (1, 2, 3)):
+        return
+    spec = thumb_spec(p, meta)
+    opts = spec["text_options"]
+    lines = ["MASTER PROMPT (paste into any image app - same look every time):", "",
+             thumbstyle.full_prompt(spec, opts[0]), "", "Other headline options:"]
+    lines += [f"- {o['line1']} / {o['line2']} ({o['line2_color']})" for o in opts[1:]]
+    p.path("thumbnail_prompt.txt").write_text("\n".join(lines), encoding="utf-8")
+
+    arts = {}
+    if config()["engine"] == "gomotion" and config()["thumbnail"].get("ai", True):
+        for which in ("a", "b"):
+            if ai_art(p, meta, spec, which):
+                arts[which] = Image.open(p.path(f"thumb_art_{which}.jpg"))
+    a = arts.get("a") or arts.get("b") or _fallback_art(p, meta)
+    b = arts.get("b") or a
+    if b is a:   # only one artwork: vary the headline instead
+        plan = {1: (a, opts[0]), 2: (a, opts[1]), 3: (a, opts[2])}
+    else:        # two artworks: same headline on both (tests the picture), plus a headline test
+        plan = {1: (a, opts[0]), 2: (b, opts[0]), 3: (a, opts[1])}
+    for n, (art, o) in plan.items():
+        if not p.path(f"thumbnail_{n}.jpg").exists():
+            thumbstyle.add_text(art, o["line1"], o["line2"], o["line2_color"]).save(
+                p.path(f"thumbnail_{n}.jpg"), quality=92)
+    log("Thumbnails: thumbnail_1.jpg .. thumbnail_3.jpg (one channel style)")
 
 
 def run(p: Project) -> None:
