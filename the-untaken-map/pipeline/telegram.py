@@ -199,6 +199,7 @@ HELP = """🤖 <b>The Untaken Map bot</b>
 /status - every video and what it waits for
 /find - research 10 new topic ideas
 /make TITLE - make a video with your own title
+/voice NAME - change the GoMotion narrator (e.g. /voice draco); /voice shows the current one
 /find Cold War - ideas on a theme
 /topics - show ideas waiting for you
 /competitors - what works on similar channels
@@ -304,6 +305,46 @@ def on_button(cq: dict, state: dict) -> None:
             send("✏️ Type the reply exactly as you want it posted. /cancel to stop.")
 
 
+def set_voice(name: str) -> str:
+    """Change gomotion.voice in config.yaml (keeps everything else, makes a backup first)."""
+    import re
+    import shutil
+    from . import gomotion
+    cfg_file = ROOT / "config.yaml"
+    current = config()["gomotion"].get("voice", "")
+    sample = "https://static-files.lumenon.ai/vega-samples/{}.mp3"
+    if not name:
+        return (f"🎙 Current voice: <b>{esc(current)}</b>\nListen: {sample.format(current)}\n"
+                "Change it with e.g. /voice draco")
+    try:
+        voices = {v["id"]: v for v in gomotion.call("list_voices", {"lang": "en"}).get("voices", [])}
+    except Exception as e:
+        return f"⚠️ Could not reach GoMotion to check the voice: {esc(str(e))[:200]}"
+    if name not in voices:
+        return "⚠️ No voice called <b>{}</b>. Choose one of:\n{}".format(esc(name), ", ".join(sorted(voices)))
+    lines = cfg_file.read_text(encoding="utf-8").splitlines(keepends=True)
+    in_block, done = False, False
+    for i, line in enumerate(lines):
+        if re.match(r"^gomotion:\s*$", line):
+            in_block = True
+        elif in_block and re.match(r"^\S", line):
+            break
+        elif in_block and re.match(r"^\s+voice:", line):
+            indent = re.match(r"^(\s+)", line).group(1)
+            lines[i] = f'{indent}voice: "{name}"\n'
+            done = True
+            break
+    if not done:
+        return "⚠️ Could not find the voice setting in config.yaml - nothing changed."
+    shutil.copy(cfg_file, cfg_file.with_name("config.yaml.bak"))
+    cfg_file.write_text("".join(lines), encoding="utf-8")
+    config()["gomotion"]["voice"] = name
+    v = voices[name]
+    return (f"✅ Voice changed to <b>{esc(v.get('name', name))}</b> ({esc(v.get('gender', ''))}, "
+            f"{esc(v.get('region', ''))}).\nListen: {sample.format(name)}\n"
+            "Used for every new video from now on (videos already sent to GoMotion keep their voice).")
+
+
 def on_text(text: str, state: dict) -> None:
     from . import competitors, research, youtube
     cmd, _, rest = text.strip().partition(" ")
@@ -332,6 +373,8 @@ def on_text(text: str, state: dict) -> None:
         else:
             send(f"🔎 Researching <b>{esc(rest)}</b>... the script comes to you for approval.")
             spawn(["make"] + rest.split())
+    elif cmd == "/voice":
+        send(set_voice(rest.strip().lower()))
     elif cmd == "/topics":
         pending = [t for t in research.load_topics() if t["status"] == "pending"]
         send_topics(pending) if pending else send("No ideas waiting. Send /find.")
