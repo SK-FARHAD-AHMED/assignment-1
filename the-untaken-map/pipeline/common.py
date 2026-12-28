@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -42,12 +43,19 @@ def slugify(text: str, max_len: int = 60) -> str:
 def read_json(path: Path, default: Any = None) -> Any:
     if not path.exists():
         return default
-    return json.loads(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    if not text.strip():          # an empty file (e.g. saved while the disk was full)
+        return default
+    return json.loads(text)
 
 
 def write_json(path: Path, obj: Any) -> None:
+    """Safe save: write a temp file first, then swap it in, so a full disk or crash
+    can never leave the old file empty or half-written."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def write_text(path: Path, text: str) -> None:
