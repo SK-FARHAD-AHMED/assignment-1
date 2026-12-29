@@ -29,7 +29,7 @@ MASTER = ("Epic illustrated 3D relief map of {region}: parchment-gold land with 
           "glowing outline; one bold red curved arrow {arrow}. Only these small serif map labels: "
           "{labels}. Right side: black-and-white chest-up portrait of {leader} in front of a big "
           "grungy red circle. Dark grunge torn-paper edges, dramatic high contrast. Bottom-left "
-          "third empty for text. No other text.")
+          "third empty. Absolutely no text, letters or numbers anywhere except the map labels.")
 
 SPEC_SCHEMA = {
     "type": "object",
@@ -68,9 +68,14 @@ def prompt(spec: dict) -> str:
     return text[:600]
 
 
+def variant(desc: str) -> str:
+    """Second artwork: same style, closer zoom on the glowing place, leader turned the other way."""
+    return desc.replace("Epic illustrated 3D relief map", "Close-up, low-angle epic illustrated 3D relief map", 1)[:600]
+
+
 def full_prompt(spec: dict, opt: dict) -> str:
     """The same look for other image apps (ChatGPT, Gemini, Midjourney), with the text included."""
-    return (prompt(spec).replace("Bottom-left third empty for text. No other text.", "")
+    return (prompt(spec).split(" Bottom-left third empty.")[0]
             + f' YouTube thumbnail 16:9 1280x720. Bottom-left: two lines of huge bold condensed '
               f'white capitals on dark red banner boxes: "{opt["line1"].upper()}" and '
               f'"{opt["line2"].upper()}" (second line {opt["line2_color"]}). No other text.')
@@ -108,6 +113,11 @@ def add_text(art: Image.Image, line1: str, line2: str, color2: str = "white") ->
     pad_x, pad_y, gap = int(size * 0.14), int(size * 0.02), int(size * 0.06)
     heights = [f.getbbox(t)[3] - f.getbbox(t)[1] for t in lines]
     y = H - 34 - sum(h + 2 * pad_y for h in heights) - gap * (len(lines) - 1)
+    block_w = max(f.getbbox(t)[2] - f.getbbox(t)[0] for t in lines) + 2 * pad_x + 30 + 40
+    top_y = y - 24
+    back = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(back).rectangle([0, top_y, block_w, H], fill=235)
+    img.paste((8, 6, 6), mask=back.filter(ImageFilter.GaussianBlur(18)))
     d = ImageDraw.Draw(img)
     for i, t in enumerate(lines):
         x0, top, x1, bottom = f.getbbox(t)

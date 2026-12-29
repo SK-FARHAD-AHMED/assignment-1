@@ -193,20 +193,14 @@ def ai_art(p: Project, meta: dict, spec: dict, which: str) -> bool:
     if dst.exists():
         return True
     try:
-        if which == "a":
-            job = gomotion.call("generate_thumbnail_from_prompt", {
-                "title": meta["title"], "description": thumbstyle.prompt(spec), "lettering": "never",
-                "external_id": f"untaken-map-{p.slug}-art-a"[:128]})
-        else:
-            args = {"title": meta["title"], "with_text": False,
-                    "subject": thumbstyle.prompt(spec)[:300],
-                    "external_id": f"untaken-map-{p.slug}-art-b"[:128]}
-            refs = _reference_videos()
-            if refs:
-                args["reference_video_ids"] = refs
-            else:
-                args.update(reference_channel_url="https://www.youtube.com/@okeanoshistory", sort="popular")
-            job = gomotion.call("generate_thumbnail", args)
+        # Both artworks come from the master prompt (the reference-copy mode sometimes paints its
+        # own text, which then shows behind our headline). 'b' asks for a different camera angle.
+        desc = thumbstyle.prompt(spec)
+        if which == "b":
+            desc = thumbstyle.variant(desc)
+        job = gomotion.call("generate_thumbnail_from_prompt", {
+            "title": meta["title"], "description": desc, "lettering": "never",
+            "external_id": f"untaken-map-{p.slug}-art-{which}"[:128]})
         url = _wait_thumb(job)
         if url and _download_image(url, dst):
             log(f"  AI artwork saved: {dst.name}")
