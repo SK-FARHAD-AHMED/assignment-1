@@ -90,7 +90,8 @@ def _font(size: int) -> ImageFont.FreeTypeFont:
     return f
 
 
-def add_text(art: Image.Image, line1: str, line2: str, color2: str = "white") -> Image.Image:
+def add_text(art: Image.Image, line1: str, line2: str, color2: str = "white",
+             width: float = 0.62) -> Image.Image:
     """Two-line headline on dark-red banners, bottom-left - identical on every thumbnail."""
     img = art.convert("RGB").resize((W, H))
     # darken the bottom-left a little so the banners pop
@@ -102,7 +103,7 @@ def add_text(art: Image.Image, line1: str, line2: str, color2: str = "white") ->
 
     lines = [re.sub(r"\s+", " ", line1.upper().strip()), re.sub(r"\s+", " ", line2.upper().strip())]
     lines = [x for x in lines if x]
-    max_w = int(W * 0.62)
+    max_w = int(W * width)
     size = 150
     while size > 60:
         f = _font(size)
