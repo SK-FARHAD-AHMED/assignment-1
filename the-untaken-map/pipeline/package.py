@@ -49,7 +49,12 @@ def chapters(p: Project) -> list[tuple[float, str]]:
 def make_metadata(p: Project) -> dict:
     out = p.path("metadata.json")
     if out.exists():
-        return read_json(out)
+        meta = read_json(out)
+        if "#TheUntakenMap" not in meta.get("description", "")[-300:]:   # older video: add hashtags
+            fc = p.path("factcheck.md").read_text(encoding="utf-8") if p.path("factcheck.md").exists() else ""
+            meta["description"] = build_description(p, meta, fc)
+            write_json(out, meta)
+        return meta
     script = p.path("script.md").read_text(encoding="utf-8")
     fc = p.path("factcheck.md").read_text(encoding="utf-8") if p.path("factcheck.md").exists() else ""
     meta = ask(
@@ -60,7 +65,8 @@ Write YouTube packaging for this documentary.
 - alt_titles: 3 other strong options.
 - description_intro: 2 short paragraphs (what the video answers + why it matters). No hashtags spam.
 - tags: 15 search phrases people actually type.
-- hashtags: 2 hashtags for this video's subject, CamelCase, no # sign, e.g. "GuantanamoBay", "CubanHistory".
+- hashtags: 6 hashtags for this video's subject and niche, CamelCase, no # sign, most important first,
+  e.g. "GuantanamoBay", "CubanHistory", "ColdWar", "Geopolitics", "HistoryDocumentary", "Maps".
 - thumbnail_texts: 3 options, each 2-4 BIG words (not repeating the title), e.g. "NEVER TAKEN", "HE BLINKED".
 - thumbnail_image_queries: 3 Wikimedia Commons searches for a dramatic main image (a face or a map).
 - thumbnail_subject: one sentence - what the thumbnail shows (a dramatic map of the place,
@@ -81,21 +87,37 @@ FACT-CHECK NOTES (for sources):
         label="metadata",
     )
 
-    lines = [meta["description_intro"].strip(), ""]
-    ch = chapters(p)
-    if ch:
-        lines += ["CHAPTERS"] + [f"{fmt_timestamp(t)} {name}" for t, name in ch] + [""]
-    sources = fc.split("## Verified highlights")[-1].strip() if "## Verified highlights" in fc else ""
-    if sources:
-        lines += ["SOURCES", sources, ""]
-    lines += credit_lines(p) + [""]
-    lines += [about_line(), ""]
-    tags = ["TheUntakenMap"] + [re.sub(r"[^A-Za-z0-9]", "", h) for h in meta.get("hashtags", [])][:2]
-    lines += [" ".join("#" + t for t in tags if t)]
-    meta["description"] = "\n".join(lines)[:4900]  # YouTube limit is 5000
+    meta["description"] = build_description(p, meta, fc)
     meta["tags"] = _fit_tags(meta["tags"])
     write_json(out, meta)
     return meta
+
+
+def hashtag_list(meta: dict) -> list[str]:
+    raw = meta.get("hashtags") or ["".join(w.capitalize() for w in t.split()) for t in meta.get("tags", [])[:5]]
+    tags = ["TheUntakenMap"] + [re.sub(r"[^A-Za-z0-9]", "", h) for h in raw]
+    out = []
+    for t in tags:
+        if t and t.lower() not in [x.lower() for x in out]:
+            out.append(t)
+    return ["#" + t for t in out[:8]]
+
+
+def build_description(p: Project, meta: dict, fc: str) -> str:
+    """Hashtags go near the top (YouTube shows the first 3 above the title) AND at the end.
+    Long parts are shortened first, so the hashtags are never cut off."""
+    tags = hashtag_list(meta)
+    top = [meta["description_intro"].strip(), "", " ".join(tags[:3]), ""]
+    ch = chapters(p)
+    middle = (["CHAPTERS"] + [f"{fmt_timestamp(t)} {name}" for t, name in ch] + [""]) if ch else []
+    sources = fc.split("## Verified highlights")[-1].strip() if "## Verified highlights" in fc else ""
+    end = credit_lines(p) + ["", about_line(), "", " ".join(tags)]
+    room = 4900 - len("\n".join(top + middle + end)) - 20
+    if sources and room > 200:
+        if len(sources) > room - 10:
+            sources = sources[:room - 10].rsplit("\n", 1)[0] + "\n..."
+        middle += ["SOURCES", sources, ""]
+    return "\n".join(top + middle + end)[:4990]
 
 
 def _clean(text: str) -> str:
