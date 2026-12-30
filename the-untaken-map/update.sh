@@ -51,11 +51,17 @@ if ! command -v node >/dev/null; then
   echo "   installing Node.js..."
   (apt-get install -y -q nodejs npm >/dev/null 2>&1 || (apt-get update -q >/dev/null 2>&1 && apt-get install -y -q nodejs npm >/dev/null 2>&1)) || echo "   (Node.js install failed - Vox and satellite-map scenes will be skipped)"
 fi
-if command -v npm >/dev/null && [ ! -d "$STY/node_modules/playwright" ]; then
-  echo "   installing the scene renderer (Playwright + Chromium)..."
-  (cd "$STY" && npm install --no-save --no-audit --no-fund -q playwright@1.63.0 >/dev/null 2>&1 \
-     && npx --yes playwright install --with-deps chromium >/dev/null 2>&1) \
-   || { rm -rf "$STY/node_modules"; echo "   (renderer install failed - Vox and satellite-map scenes will be skipped)"; }
+if command -v npm >/dev/null && [ ! -f "$STY/node_modules/.installed" ]; then
+  echo "   installing the scene renderer (Playwright + Chromium, 5-15 minutes)..."
+  rm -rf "$STY/node_modules"
+  # 1.59 still works with the Node.js 18 that Ubuntu 24.04 ships
+  if (cd "$STY" && npm install --no-save --no-audit --no-fund -q playwright@1.59.1 \
+        && npx --yes playwright install --with-deps chromium) >"$TMP/pw.log" 2>&1; then
+    touch "$STY/node_modules/.installed"
+  else
+    tail -n 6 "$TMP/pw.log"; rm -rf "$STY/node_modules"
+    echo "   (renderer install failed - Vox and satellite-map scenes will be skipped)"
+  fi
 fi
 # fonts the vintage silent-film engine uses
 if ! fc-list 2>/dev/null | grep -qi caladea; then

@@ -53,7 +53,7 @@ STYLE_NAMES = {"classic": "cinematic archival", "border": "moving-border map", "
 def available_styles() -> set:
     """special styles whose tools are installed on this machine"""
     ok = set()
-    has_pw = shutil.which("node") and (AIDOC / "node_modules" / "playwright").exists()
+    has_pw = shutil.which("node") and (AIDOC / "node_modules" / ".installed").exists()
     if has_pw:
         ok |= {"vox", "satmap"}
     if importlib.util.find_spec("cv2"):
