@@ -91,5 +91,4 @@ if systemctl is-enabled untaken-bot >/dev/null 2>&1; then
 fi
 echo "Updated. Test with:  .venv/bin/python run.py check"
 }
-main "$@"
-exit
+{ main "$@"; exit $?; }   # one line: bash reads it fully before the file is replaced
