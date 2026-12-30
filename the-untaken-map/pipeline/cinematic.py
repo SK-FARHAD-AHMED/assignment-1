@@ -25,6 +25,7 @@ from .common import DATA, ROOT, Project, config, log, media_duration, read_json,
 from .llm import ClaudeError, ask, claude_exe, plan_env, plan_error
 
 SKILL = ROOT / "skills" / "cinematic-documentary"
+BORDERS = ROOT / "skills" / "complete-history-studio"   # moving historical borders
 MAP_DIR = DATA / "cinematic_map"
 MAP_FILES = ("ne_10m_land", "ne_50m_admin_0_countries")
 MAP_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/{}.geojson"
@@ -140,8 +141,9 @@ def plan_scenes(p: Project, words: list[dict]) -> list[dict]:
             f"""This is the narration of a 25-30 minute history documentary, one sentence per line
 with its sentence number and start time. Most of the video uses animated maps.
 Choose up to {cfg['extra_scenes']} passages that would look best as a cinematic archival
-sequence: real people, a famous photo-able event, a dramatic turning point, a big year or a
-journey across a map. Each passage is a run of whole consecutive sentences lasting
+sequence: real people, a famous photo-able event, a dramatic turning point, a big year, a
+journey across a map, or borders changing over time (shown with real historical border maps -
+include at least one such passage if the story has one). Each passage is a run of whole consecutive sentences lasting
 {max(15, cfg['extra_seconds'] // 2)}-{cfg['extra_seconds']} seconds. Spread them out
 (at least 3 minutes apart) and never pick the final minute.
 
@@ -210,9 +212,21 @@ shot-schema.md and the example shots.json first), with these changes:
     3-7 words from the narration.
   * DATE TAG: whenever the story jumps to a new year or date, show it with `year` or a date tag.
   Keep the voice in control: every card appears exactly when its words are spoken.
+- MOVING-BORDER MAP: if this passage is about borders or territory changing over time (an empire
+  growing or shrinking, a country splitting, land changing hands, a treaty redrawing the map),
+  make the WHOLE scene a moving-border map instead, with real historical borders:
+    {py} {borders}/scripts/border_scene.py names YEAR [filter]   (exact state names for a year)
+    write border.json (format: run the script with no arguments, or read its first lines)
+    {py} {borders}/scripts/border_scene.py render border.json video_noaudio.mp4 --still T check.jpg
+    {py} {borders}/scripts/border_scene.py render border.json video_noaudio.mp4
+  Set "duration": {dur}. Time each border change, place, arrow and year to the moment its words are
+  spoken (words.json). Snapshot years available: 1492 1500 1530 1600 1650 1700 1715 1783 1800 1815
+  1878 1880 1900 1914 1920 1930 1938 1945 1960 1994 2000 2010 (earlier ones too). Look at 2-3
+  stills (Read the jpg) and fix wrong areas, labels off-screen or a camera that misses the action.
+  If the right states do not exist in the data, use the normal cinematic skill instead.
 - Check every year, name and place you print on screen. Prefer map shots for places and journeys.
 - Do the preview step and fix problems you see before rendering.
-- Final step: render the full scene to video_noaudio.mp4 in this folder with
+- Final step (not needed for a moving-border map - border_scene.py already wrote it): render the full scene to video_noaudio.mp4 in this folder with
     {py} {skill}/scripts/docrender.py shots.json video_noaudio.mp4
 When video_noaudio.mp4 exists and is {dur} seconds long, reply with the single word DONE."""
 
@@ -236,11 +250,12 @@ def make_scene(p: Project, sc: dict, words: list[dict]) -> str | None:
     py = sys.executable
     prompt = AGENT_PROMPT.format(
         title=p.topic["title"], kind="the opening hook" if sc["n"] == 0 else f"a key moment ({sc['why']})",
-        text=sc["text"], skill=SKILL, py=py, dur=dur, fade_in=0.6 if sc["n"] == 0 else 0,
+        text=sc["text"], skill=SKILL, borders=BORDERS, py=py, dur=dur, fade_in=0.6 if sc["n"] == 0 else 0,
         no_fade=dur + 5)
     tools = "Read,Write,Edit,Glob,Grep,Bash,WebSearch"
     allowed = ["Read", "Write", "Edit", "Glob", "Grep", "WebSearch",
-               f"Bash({py} {SKILL}/scripts/*)", "Bash(ffprobe *)", "Bash(ls *)"]
+               f"Bash({py} {SKILL}/scripts/*)", f"Bash({py} {BORDERS}/scripts/*)",
+               "Bash(ffprobe *)", "Bash(ls *)"]
     env = plan_env()
     env.update(DOC_MAP_DIR=str(MAP_DIR), PROCS=str(cfg["procs"]))
     log(f"  scene {sc['n']} ({dur:.0f}s): Claude is building it with the cinematic skill...")
@@ -248,7 +263,7 @@ def make_scene(p: Project, sc: dict, words: list[dict]) -> str | None:
         r = subprocess.run(
             [claude_exe(), "-p", "--output-format", "json", "--no-session-persistence",
              "--model", cfg["model"], "--tools", tools, "--allowedTools", *allowed,
-             "--add-dir", str(SKILL), "--strict-mcp-config"],
+             "--add-dir", str(SKILL), "--add-dir", str(BORDERS), "--strict-mcp-config"],
             input=prompt, capture_output=True, text=True, env=env, cwd=d, timeout=3 * 3600)
         out = json.loads(r.stdout or "{}")
         if out.get("is_error"):

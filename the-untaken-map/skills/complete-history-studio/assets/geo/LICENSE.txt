@@ -1,0 +1,1 @@
+land.geojson and rivers.geojson: Natural Earth 1:50m (public domain), naturalearthdata.com

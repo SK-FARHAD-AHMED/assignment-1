@@ -41,6 +41,10 @@ cp -r "$SRC"/. "$DIR"/
 sed -i 's/\r$//' ./*.sh
 
 echo "== Installing libraries"
+# system libraries the border-map drawing engine needs (small; only installed once)
+if ! ldconfig -p 2>/dev/null | grep -q libEGL.so.1; then
+  (apt-get install -y -q libegl1 libgl1 >/dev/null 2>&1 || (apt-get update -q >/dev/null 2>&1 && apt-get install -y -q libegl1 libgl1 >/dev/null 2>&1)) || echo "   (could not install libegl1 - border maps will be skipped)"
+fi
 tell() { .venv/bin/python -c "import sys; from pipeline import telegram; telegram.send(sys.argv[1])" "$1" || true; }
 PIPLOG="$(mktemp)"
 if ! .venv/bin/pip install --no-cache-dir -q -r requirements.txt >"$PIPLOG" 2>&1; then

@@ -11,3 +11,5 @@ numpy>=1.26
 scipy>=1.11
 shapely>=2.0
 faster-whisper>=1.0
+skia-python>=87       # moving-border maps (complete-history-studio)
+soundfile>=0.12

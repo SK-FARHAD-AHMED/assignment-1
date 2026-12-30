@@ -142,6 +142,8 @@ def credit_lines(p: Project) -> list[str]:
         out += ["Archival images (Wikimedia Commons):"] + [f"- {x}" for x in images[:40]]
     if any(p.dir.glob("cinematic/scene*/video_noaudio.mp4")):
         out += ["Maps: Natural Earth (public domain)."]
+        if any(p.dir.glob("cinematic/scene*/border.json")):
+            out += ["Historical borders: historical-basemaps by A. Ourednik (GPL-3.0)."]
     if config()["engine"] == "gomotion":
         out += ["Footage and animation via GoMotion. Narration voice is AI-generated."]
     else:
