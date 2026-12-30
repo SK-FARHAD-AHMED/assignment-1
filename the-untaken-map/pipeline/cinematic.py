@@ -294,9 +294,14 @@ def composite(p: Project, scenes: list[tuple[dict, str]]) -> None:
     tmp = p.path("video_cinematic.part.mp4")
     cmd += ["-filter_complex", ";".join(chain), "-map", f"[{last}]", "-map", "0:a?",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+            "-threads", "2", "-x264-params", "rc-lookahead=10:ref=2",   # low memory (2 GB server)
             "-c:a", "copy", "-movflags", "+faststart", str(tmp)]
     log("  combining the cinematic scenes with the GoMotion video...")
-    subprocess.run(cmd, check=True)
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        tmp.unlink(missing_ok=True)
+        why = "out of memory (killed)" if r.returncode in (-9, 137) else (r.stderr or "").strip()[-400:]
+        raise RuntimeError(f"combining failed (code {r.returncode}): {why}")
     if abs(media_duration(tmp) - media_duration(src)) > 1.0:
         tmp.unlink()
         raise RuntimeError("Combined video has the wrong length - kept the GoMotion version.")
