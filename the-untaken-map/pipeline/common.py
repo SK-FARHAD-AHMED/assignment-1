@@ -156,3 +156,26 @@ def fmt_timestamp(seconds: float) -> str:
     s = int(seconds)
     h, m, s = s // 3600, (s % 3600) // 60, s % 60
     return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+MEDIA_EXT = {".mp4", ".mp3", ".wav", ".m4a", ".aac", ".mov", ".webm", ".part", ".mkv"}
+
+
+def free_media(p: "Project") -> int:
+    """Delete the big video/audio files of an uploaded video. Keeps scripts, metadata,
+    thumbnails, sources and credits (small text and pictures). Returns bytes freed."""
+    import shutil
+    freed = 0
+    for name in ("segments", "frames", "audio_chunks"):
+        d = p.path(name)
+        if d.is_dir():
+            freed += sum(x.stat().st_size for x in d.rglob("*") if x.is_file())
+            shutil.rmtree(d, ignore_errors=True)
+    for f in p.dir.rglob("*"):
+        if f.is_file() and f.suffix.lower() in MEDIA_EXT:
+            freed += f.stat().st_size
+            f.unlink(missing_ok=True)
+        elif f.is_dir() and f.name in ("frames", "img") and f.parent.name.startswith("scene"):
+            freed += sum(x.stat().st_size for x in f.rglob("*") if x.is_file())
+            shutil.rmtree(f, ignore_errors=True)
+    return freed

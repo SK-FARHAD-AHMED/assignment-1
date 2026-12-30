@@ -27,7 +27,7 @@ import sys
 
 from pipeline import (assemble, cinematic, competitors, gomotion, package, research, script, telegram, visuals,
                       voice, youtube)
-from pipeline.common import Project, all_projects, config, log, month_spend, write_json
+from pipeline.common import Project, all_projects, config, free_media, log, month_spend, write_json
 from pipeline.llm import ClaudeError
 
 
@@ -197,19 +197,10 @@ def cmd_check(_):
 
 def cmd_cleanup(_):
     """Delete big video files of videos already uploaded (frees server disk)."""
-    import shutil
     freed = 0
     for p in all_projects():
-        if not p.status.get("youtube_id"):
-            continue
-        for name in ("video.mp4", "segments", "frames", "audio_chunks", "narration.mp3"):
-            f = p.path(name)
-            if f.is_dir():
-                freed += sum(x.stat().st_size for x in f.rglob("*") if x.is_file())
-                shutil.rmtree(f)
-            elif f.exists():
-                freed += f.stat().st_size
-                f.unlink()
+        if p.status.get("youtube_id"):
+            freed += free_media(p)
     log(f"Freed {freed / 1e9:.2f} GB (scripts, thumbnails and metadata are kept)")
 
 

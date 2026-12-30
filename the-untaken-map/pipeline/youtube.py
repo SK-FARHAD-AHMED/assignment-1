@@ -23,7 +23,7 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 
 from . import telegram
-from .common import DATA, SECRETS, all_projects, Project, config, log, read_json, write_json
+from .common import DATA, SECRETS, all_projects, Project, config, free_media, log, read_json, write_json
 from .llm import ask
 from .prompts import channel_brief
 
@@ -161,6 +161,11 @@ def upload(p: Project, schedule: bool = False) -> None:
         log("  thumbnail set (upload thumbnail_2/3 in Studio -> Test & Compare)")
     except HttpError as e:
         log(f"  thumbnail failed (is your channel phone-verified?): {e.reason}")
+    if config().get("delete_after_upload", True):   # the video is safe on YouTube now
+        try:
+            log(f"  freed {free_media(p) / 1e9:.2f} GB on the server (video files deleted, scripts kept)")
+        except OSError as e:
+            log(f"  could not delete the video files: {e}")
     if not p.path("captions.srt").exists():  # GoMotion burns subtitles into the video
         log("NOW: open YouTube Studio, watch it once, then set it to Public (or schedule it).")
         log(f"Pinned comment idea: {meta['pinned_comment']}")
