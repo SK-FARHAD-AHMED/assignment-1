@@ -23,7 +23,7 @@ BACKUP="/root/untaken-backups/backup-$(date +%Y-%m-%d-%H%M%S).tar.gz"
 mkdir -p /root/untaken-backups && chmod 700 /root/untaken-backups
 ls -1t /root/untaken-backups/backup-*.tar.gz 2>/dev/null | tail -n +5 | xargs -r rm -f   # keep the newest 4
 # videos, audio and pictures are left out: the update never touches them, and they would fill the disk
-tar -czf "$BACKUP" --exclude=.venv --exclude='*.mp4' --exclude='*.mp3' --exclude='*.wav' \
+tar -czf "$BACKUP" --exclude=.venv --exclude=node_modules --exclude='*.mp4' --exclude='*.mp3' --exclude='*.wav' \
   --exclude='*.m4a' --exclude='*.jpg' --exclude='*.jpeg' --exclude='*.png' --exclude='*.webp' \
   --exclude='*.part' --exclude='*.tar.gz' -C "$(dirname "$DIR")" "$(basename "$DIR")" \
   || { rm -f "$BACKUP"; echo "Backup failed (disk full?) - nothing changed."; exit 1; }
@@ -44,6 +44,22 @@ echo "== Installing libraries"
 # system libraries the border-map drawing engine needs (small; only installed once)
 if ! ldconfig -p 2>/dev/null | grep -q libEGL.so.1; then
   (apt-get install -y -q libegl1 libgl1 >/dev/null 2>&1 || (apt-get update -q >/dev/null 2>&1 && apt-get install -y -q libegl1 libgl1 >/dev/null 2>&1)) || echo "   (could not install libegl1 - border maps will be skipped)"
+fi
+# Node.js + a hidden Chrome for the Vox-explainer and satellite-map scenes (about 500 MB, once)
+STY="$DIR/skills/ai-documentary"
+if ! command -v node >/dev/null; then
+  echo "   installing Node.js..."
+  (apt-get install -y -q nodejs npm >/dev/null 2>&1 || (apt-get update -q >/dev/null 2>&1 && apt-get install -y -q nodejs npm >/dev/null 2>&1)) || echo "   (Node.js install failed - Vox and satellite-map scenes will be skipped)"
+fi
+if command -v npm >/dev/null && [ ! -d "$STY/node_modules/playwright" ]; then
+  echo "   installing the scene renderer (Playwright + Chromium)..."
+  (cd "$STY" && npm install --no-save --no-audit --no-fund -q playwright@1.63.0 >/dev/null 2>&1 \
+     && npx --yes playwright install --with-deps chromium >/dev/null 2>&1) \
+   || { rm -rf "$STY/node_modules"; echo "   (renderer install failed - Vox and satellite-map scenes will be skipped)"; }
+fi
+# fonts the vintage silent-film engine uses
+if ! fc-list 2>/dev/null | grep -qi caladea; then
+  apt-get install -y -q fonts-freefont-ttf fonts-crosextra-caladea >/dev/null 2>&1 || true
 fi
 tell() { .venv/bin/python -c "import sys; from pipeline import telegram; telegram.send(sys.argv[1])" "$1" || true; }
 PIPLOG="$(mktemp)"

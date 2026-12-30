@@ -13,7 +13,9 @@ so a video is never lost or paid twice. The original is saved as video_gomotion.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -26,6 +28,7 @@ from .llm import ClaudeError, ask, claude_exe, plan_env, plan_error
 
 SKILL = ROOT / "skills" / "cinematic-documentary"
 BORDERS = ROOT / "skills" / "complete-history-studio"   # moving historical borders
+AIDOC = ROOT / "skills" / "ai-documentary"               # Pixel Lessons styles (vox, satellite map, vintage)
 MAP_DIR = DATA / "cinematic_map"
 MAP_FILES = ("ne_10m_land", "ne_50m_admin_0_countries")
 MAP_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/{}.geojson"
@@ -39,15 +42,42 @@ DEFAULTS = {
     "procs": 2,              # CPU workers for rendering (2 is safe for a 2 GB server)
     "whisper_model": "base",
     "grade": True,           # one warm film look with grain over the WHOLE video
+    "special_styles": ["vox", "satmap", "vintage"],   # extra looks for a few scenes
+    "max_special": 2,        # at most this many scenes per video in those (slow) styles
 }
+
+STYLE_NAMES = {"classic": "cinematic archival", "border": "moving-border map", "vox": "Vox-style explainer",
+               "satmap": "satellite map animation", "vintage": "vintage silent film"}
+
+
+def available_styles() -> set:
+    """special styles whose tools are installed on this machine"""
+    ok = set()
+    has_pw = shutil.which("node") and (AIDOC / "node_modules" / "playwright").exists()
+    if has_pw:
+        ok |= {"vox", "satmap"}
+    if importlib.util.find_spec("cv2"):
+        ok.add("vintage")
+    return ok & set(settings()["special_styles"])
 
 # warm documentary film look: slight sepia warmth, lifted contrast, soft vignette, fine grain
 GRADE = ("lutyuv=y='clip((val-128)*1.06+128,16,235)':u='(val-128)*0.85+124':v='(val-128)*0.85+133',"
          "vignette=PI/7:eval=init,noise=c0s=6:c0f=t")   # YUV-only: fast on a 2-CPU server
 
 
+def _ram_gb() -> float:
+    try:
+        return int(open("/proc/meminfo").read().split()[1]) / 1024 / 1024
+    except Exception:
+        return 0
+
+
 def settings() -> dict:
-    return {**DEFAULTS, **(config().get("cinematic") or {})}
+    cfg = {**DEFAULTS, **(config().get("cinematic") or {})}
+    cpus = os.cpu_count() or 1
+    if cpus >= 4 and _ram_gb() >= 6:      # a bigger server: use more of it automatically
+        cfg["procs"] = max(int(cfg["procs"]), cpus - 1)
+    return cfg
 
 
 # ---------------------------------------------------------------- setup
@@ -113,8 +143,10 @@ PICK_SCHEMA = {
     "properties": {"scenes": {"type": "array", "items": {
         "type": "object",
         "properties": {"first": {"type": "integer"}, "last": {"type": "integer"},
-                       "why": {"type": "string"}},
-        "required": ["first", "last", "why"], "additionalProperties": False}}},
+                       "why": {"type": "string"},
+                       "style": {"type": "string",
+                                 "enum": ["classic", "border", "vox", "satmap", "vintage"]}},
+        "required": ["first", "last", "why", "style"], "additionalProperties": False}}},
     "required": ["scenes"], "additionalProperties": False,
 }
 
@@ -132,7 +164,17 @@ def plan_scenes(p: Project, words: list[dict]) -> list[dict]:
     while n < len(sents) and sents[n]["e"] <= cfg["intro_seconds"]:
         n += 1
     n = max(n, 1)
-    scenes = [{"first": 0, "last": n - 1, "why": "intro"}]
+    scenes = [{"first": 0, "last": n - 1, "why": "intro", "style": "classic"}]
+    special = available_styles()
+    style_help = "\n".join(x for x in [
+        "- classic: archival photos, person cards, documents, number cards (the default)",
+        "- border: borders or territory changing over the years (real historical border maps)",
+        "- vox: an investigation/turning point told with documents, a treaty, a big year, a number "
+        "or a striking statement on a dark evidence board" if "vox" in special else "",
+        "- satmap: geography - where places are, a route, an invasion, distances, a region "
+        "highlighted on a satellite-look globe" if "satmap" in special else "",
+        "- vintage: one dramatic historical moment told like an old silent film (an assassination, "
+        "a landing, a signing, a battle - non-graphic)" if "vintage" in special else ""] if x)
 
     # 2. later moments chosen by Claude
     if cfg["extra_scenes"] > 0 and len(sents) > n + 10:
@@ -146,6 +188,9 @@ journey across a map, or borders changing over time (shown with real historical 
 include at least one such passage if the story has one). Each passage is a run of whole consecutive sentences lasting
 {max(15, cfg['extra_seconds'] // 2)}-{cfg['extra_seconds']} seconds. Spread them out
 (at least 3 minutes apart) and never pick the final minute.
+Give each passage the style that fits it best:
+{style_help}
+Use each of vox, satmap and vintage at most once.
 
 SENTENCES:
 {listing}""",
@@ -159,7 +204,13 @@ SENTENCES:
                 b -= 1
             if sents[b]["e"] - sents[a]["s"] < 10 or sents[a]["s"] - last_end < 120:
                 continue
-            scenes.append({"first": a, "last": b, "why": sc["why"]})
+            st = sc.get("style", "classic")
+            used = [x["style"] for x in scenes]
+            if st in ("vox", "satmap", "vintage") and (
+                    st not in special or st in used
+                    or sum(u in ("vox", "satmap", "vintage") for u in used) >= cfg["max_special"]):
+                st = "classic"
+            scenes.append({"first": a, "last": b, "why": sc["why"], "style": st})
             last_end = sents[b]["e"]
             if len(scenes) > cfg["extra_scenes"]:
                 break
@@ -172,9 +223,9 @@ SENTENCES:
         b = round((words[i1]["e"] + words[i1 + 1]["s"]) / 2, 2) if i1 + 1 < len(words) \
             else round(words[i1]["e"] + 0.5, 2)
         plan.append({"n": k, "start": a, "end": b, "i0": i0, "i1": i1, "why": sc["why"],
-                     "text": " ".join(w["w"] for w in words[i0:i1 + 1])})
+                     "style": sc.get("style", "classic"), "text": " ".join(w["w"] for w in words[i0:i1 + 1])})
     write_json(plan_file, plan)
-    log("  cinematic scenes: " + ", ".join(f"{s['start']:.0f}-{s['end']:.0f}s" for s in plan))
+    log("  cinematic scenes: " + ", ".join(f"{s['start']:.0f}-{s['end']:.0f}s ({s['style']})" for s in plan))
     return plan
 
 
@@ -230,6 +281,62 @@ shot-schema.md and the example shots.json first), with these changes:
     {py} {skill}/scripts/docrender.py shots.json video_noaudio.mp4
 When video_noaudio.mp4 exists and is {dur} seconds long, reply with the single word DONE."""
 
+# a few scenes per video use one of these looks instead (Pixel Lessons Documentary styles)
+STYLE_COMMON = """You are making ONE short scene for the YouTube documentary channel "The Untaken Map"
+(map-first alternate-history geopolitics). It is laid over part of a longer video: the voice is
+already final, you only make the PICTURE, as a silent 1920x1080, 30 fps video.
+
+Video title: {title}
+This scene is a key moment ({why}). Its narration (also in words.json, times in seconds from 0):
+"{text}"
+
+Style for this scene: {style_name}. {style_rules}
+
+Always:
+- Work only inside the current folder. Skip setup, voiceover, timing, music, sound and assembly
+  steps of the style (words.json already has every word's time; the voice and music are added later).
+- The scene must be exactly {dur} seconds. Every element appears exactly when its words are spoken.
+- Real photos only: find archival photos of the actual subject on Wikimedia Commons with
+    {py} {skill}/scripts/source_images.py search "QUERY" ...
+    {py} {skill}/scripts/source_images.py fetch . want.json     (saves img/<key>.jpg + credits.json)
+  Never leave an "IMAGE NEEDED" placeholder: if no usable photo exists, use documents, year cards,
+  statements, numbers or map elements instead. No "AI RECONSTRUCTION" tags (the photos are real).
+- Check every year, name, number and place you print. Invented newspaper names only, no real logos.
+  Keep violence non-graphic.
+- Look at stills (Read the image files) and fix overlaps, cut-off text and marks that miss their
+  words BEFORE the full render: the full render is slow (several minutes), so do it once.
+When video_noaudio.mp4 exists and is {dur} seconds long, reply with the single word DONE."""
+
+STYLE_RULES = {
+    "vox": """Read {aidoc}/styles/vox-explainer/STYLE.md, its references/style-guide.md and
+examples/demo/scene.json first, then write scene.json ("width": 1920, "height": 1080, "fps": 30,
+"duration": {dur}) on the dark map board: pins on the real places, pinned photos and typed
+documents, red circles and strings, a year card or timeline, a kinetic statement or a counter.
+Check:  node {aidoc}/styles/vox-explainer/scripts/render.mjs scene.json sheet.jpg --contact --every 3
+        node {aidoc}/styles/vox-explainer/scripts/render.mjs scene.json still.jpg --still T
+Render: node {aidoc}/styles/vox-explainer/scripts/render.mjs scene.json video_noaudio.mp4 --workers {procs}""",
+    "satmap": """Read {aidoc}/styles/map-animation/STYLE.md, its references/style-guide.md,
+references/elements.md and examples/demo.json first. Write scene.json in 16:9 ("width": 1920,
+"height": 1080, "fps": 30) on the built-in globe ("basemap": {{"style": "satellite"}}; no image
+downloads). Follow the highlight rule: every place named lights up on its word; routes glow, pins pop,
+numbers count. Shot times come from words.json; the last shot ends at exactly {dur}. In 16:9 keep
+labels and captions inside the frame (captions near the bottom, y about 950).
+Check:  node {aidoc}/styles/map-animation/scripts/render.mjs scene.json sheet.png --contact --scale 0.5
+        node {aidoc}/styles/map-animation/scripts/render.mjs scene.json still.png --still T
+Render: node {aidoc}/styles/map-animation/scripts/render.mjs scene.json video_noaudio.mp4 --workers {procs} --no-sfx""",
+    "vintage": """Read {aidoc}/styles/documentary/STYLE.md, its references/style-guide.md and
+references/engine-guide.md (the vintage_engine.py part). Read
+{aidoc}/styles/documentary/scripts/vintage_engine.py and Write an edited copy named vintage_engine.py
+in this folder. It is a worked example (Sarajevo 1914): keep the film machinery (sepia, grain,
+scratches, flicker, gate weave, animation on twos, iris wipes, red-only accent) and redraw the
+scenes for THIS story: a sepia map of the real place, a side-view scene with period figures,
+vehicles or ships acting out the moment, and an intertitle card quoting a short line of the
+narration. Set T0 = 0, T1 = {dur}, remove the hard-coded Sarajevo times (69.25 flash etc.), and make
+__main__ render frames 0 to {frames} into video_noaudio.mp4 (not vintage.mp4).
+Check:  {py} vintage_engine.py stills 2,8,15,...   (writes v_<t>.jpg; Read them)
+Render: {py} vintage_engine.py full""",
+}
+
 
 def make_scene(p: Project, sc: dict, words: list[dict]) -> str | None:
     """Returns the scene video path, or None if this scene could not be made."""
@@ -248,22 +355,32 @@ def make_scene(p: Project, sc: dict, words: list[dict]) -> str | None:
                                   for w in words[sc["i0"]:sc["i1"] + 1]])
     cfg = settings()
     py = sys.executable
-    prompt = AGENT_PROMPT.format(
-        title=p.topic["title"], kind="the opening hook" if sc["n"] == 0 else f"a key moment ({sc['why']})",
-        text=sc["text"], skill=SKILL, borders=BORDERS, py=py, dur=dur, fade_in=0.6 if sc["n"] == 0 else 0,
-        no_fade=dur + 5)
+    style = sc.get("style", "classic")
+    if style in STYLE_RULES and style in available_styles():
+        rules = STYLE_RULES[style].format(aidoc=AIDOC, py=py, dur=dur, procs=cfg["procs"],
+                                          frames=int(round(dur * 30)))
+        prompt = STYLE_COMMON.format(title=p.topic["title"], why=sc["why"], text=sc["text"],
+                                     style_name=STYLE_NAMES[style], style_rules=rules,
+                                     skill=SKILL, py=py, dur=dur)
+    else:
+        style = "classic"
+        prompt = AGENT_PROMPT.format(
+            title=p.topic["title"], kind="the opening hook" if sc["n"] == 0 else f"a key moment ({sc['why']})",
+            text=sc["text"], skill=SKILL, borders=BORDERS, py=py, dur=dur, fade_in=0.6 if sc["n"] == 0 else 0,
+            no_fade=dur + 5)
     tools = "Read,Write,Edit,Glob,Grep,Bash,WebSearch"
     allowed = ["Read", "Write", "Edit", "Glob", "Grep", "WebSearch",
                f"Bash({py} {SKILL}/scripts/*)", f"Bash({py} {BORDERS}/scripts/*)",
+               f"Bash(node {AIDOC}/styles/*)", f"Bash({py} vintage_engine.py *)",
                "Bash(ffprobe *)", "Bash(ls *)"]
     env = plan_env()
-    env.update(DOC_MAP_DIR=str(MAP_DIR), PROCS=str(cfg["procs"]))
-    log(f"  scene {sc['n']} ({dur:.0f}s): Claude is building it with the cinematic skill...")
+    env.update(DOC_MAP_DIR=str(MAP_DIR), PROCS=str(cfg["procs"]), NODE_PATH=str(AIDOC / "node_modules"))
+    log(f"  scene {sc['n']} ({dur:.0f}s): Claude is building it as a {STYLE_NAMES[style]}...")
     try:
         r = subprocess.run(
             [claude_exe(), "-p", "--output-format", "json", "--no-session-persistence",
              "--model", cfg["model"], "--tools", tools, "--allowedTools", *allowed,
-             "--add-dir", str(SKILL), "--add-dir", str(BORDERS), "--strict-mcp-config"],
+             "--add-dir", str(SKILL), "--add-dir", str(BORDERS), "--add-dir", str(AIDOC), "--strict-mcp-config"],
             input=prompt, capture_output=True, text=True, env=env, cwd=d, timeout=3 * 3600)
         out = json.loads(r.stdout or "{}")
         if out.get("is_error"):

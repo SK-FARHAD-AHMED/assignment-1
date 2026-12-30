@@ -1,0 +1,10 @@
+{
+  "name": "pixel-lessons-vox-explainer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pixel Lessons Vox Explainer renderer (see LICENSE)",
+  "type": "module",
+  "dependencies": {
+    "playwright": "^1.63.0"
+  }
+}

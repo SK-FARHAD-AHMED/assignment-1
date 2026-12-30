@@ -1,0 +1,413 @@
+{
+ "title": "Vox Explainer demo: the Gurkhas (stand-in images)",
+ "width": 1920,
+ "height": 1080,
+ "fps": 30,
+ "duration": 30,
+ "map": {
+  "origin": [
+   84.2,
+   27.9
+  ],
+  "scale": 70,
+  "z": -0.25,
+  "highlight": [
+   {
+    "name": "Nepal",
+    "t0": 1.2,
+    "t1": 13,
+    "alpha": 0.22
+   }
+  ]
+ },
+ "dof": 9,
+ "hud": {
+  "rec": true,
+  "timecode": true
+ },
+ "timeline": {
+  "from": 1800,
+  "to": 2025,
+  "step": 25,
+  "marks": [
+   {
+    "t": 0,
+    "year": 1800
+   },
+   {
+    "t": 3,
+    "year": 1814
+   },
+   {
+    "t": 9,
+    "year": 1815
+   },
+   {
+    "t": 19,
+    "year": 1816
+   },
+   {
+    "t": 27,
+    "year": 2025,
+    "ease": "io"
+   }
+  ]
+ },
+ "camera": [
+  {
+   "t": 0,
+   "x": 0,
+   "y": 40,
+   "zoom": 0.55,
+   "focus": -0.25
+  },
+  {
+   "t": 4,
+   "x": 20,
+   "y": 10,
+   "zoom": 1.0,
+   "focus": -0.25
+  },
+  {
+   "t": 7,
+   "x": -40,
+   "y": -20,
+   "zoom": 1.25,
+   "focus": 0.12
+  },
+  {
+   "t": 11,
+   "x": 120,
+   "y": 70,
+   "zoom": 1.35,
+   "focus": 0.16
+  },
+  {
+   "t": 14,
+   "x": 160,
+   "y": 90,
+   "zoom": 1.7,
+   "focus": 0.16
+  },
+  {
+   "t": 18,
+   "x": 60,
+   "y": 40,
+   "zoom": 0.9,
+   "focus": -0.25
+  },
+  {
+   "t": 30,
+   "x": 40,
+   "y": 30,
+   "zoom": 0.8,
+   "focus": -0.25
+  }
+ ],
+ "items": [
+  {
+   "id": "lbl_nepal",
+   "type": "label",
+   "lonlat": [
+    84.0,
+    28.55
+   ],
+   "text": "Nepal",
+   "size": 40,
+   "t0": 0.8,
+   "alpha": 0.55
+  },
+  {
+   "id": "lbl_india",
+   "type": "label",
+   "lonlat": [
+    80.2,
+    25.4
+   ],
+   "text": "India",
+   "size": 46,
+   "t0": 0.8,
+   "alpha": 0.4
+  },
+  {
+   "id": "lbl_tibet",
+   "type": "label",
+   "lonlat": [
+    87.5,
+    31.0
+   ],
+   "text": "Tibet",
+   "size": 40,
+   "t0": 0.8,
+   "alpha": 0.35
+  },
+  {
+   "id": "ktm",
+   "type": "pin",
+   "lonlat": [
+    85.32,
+    27.71
+   ],
+   "label": "Kathmandu",
+   "glow": true,
+   "wash": true,
+   "t0": 2.2
+  },
+  {
+   "id": "gorkha",
+   "type": "pin",
+   "lonlat": [
+    84.63,
+    28.0
+   ],
+   "label": "Gorkha",
+   "ring": true,
+   "t0": 3.2
+  },
+  {
+   "id": "sugauli",
+   "type": "pin",
+   "lonlat": [
+    84.83,
+    27.0
+   ],
+   "label": "Sugauli",
+   "sub": "Treaty, 1815-16",
+   "t0": 10.5
+  },
+  {
+   "id": "p_soldier",
+   "type": "photo",
+   "x": -150,
+   "y": -170,
+   "z": 0.12,
+   "w": 300,
+   "h": 380,
+   "src": "assets/soldier_standin.jpg",
+   "caption": "Gurkha soldier",
+   "clip": true,
+   "rot": -0.03,
+   "t0": 5.2,
+   "enter": "drop"
+  },
+  {
+   "id": "tag_soldier",
+   "type": "nametag",
+   "on": "p_soldier",
+   "dx": 130,
+   "dy": -150,
+   "text": "AI reconstruction",
+   "size": 20,
+   "t0": 6.2
+  },
+  {
+   "id": "p_hills",
+   "type": "photo",
+   "x": 210,
+   "y": -230,
+   "z": 0.05,
+   "w": 340,
+   "h": 230,
+   "need": "03_gorkha_hills.jpg",
+   "caption": "Gorkha hills",
+   "rot": 0.04,
+   "t0": 6.0,
+   "enter": "right"
+  },
+  {
+   "id": "t1",
+   "type": "thread",
+   "from": "p_soldier",
+   "to": "gorkha",
+   "t0": 6.8,
+   "dur": 0.9
+  },
+  {
+   "id": "d_treaty",
+   "type": "doc",
+   "x": 220,
+   "y": 140,
+   "z": 0.16,
+   "w": 560,
+   "h": 700,
+   "rot": 0.02,
+   "t0": 9.6,
+   "enter": "up",
+   "title": [
+    "TREATY OF PEACE"
+   ],
+   "byline": "between the East India Company and the Raja of Nepal",
+   "lines": [
+    "Signed at Sugauli, 2 December 1815.",
+    "Ratified 4 March 1816.",
+    "Nepal cedes the Terai and lands west of the Mahakali."
+   ],
+   "marks": [
+    {
+     "kind": "circle",
+     "line": 0,
+     "rect": [
+      60,
+      0,
+      300,
+      30
+     ],
+     "t0": 12.2,
+     "dur": 0.8
+    },
+    {
+     "kind": "underline",
+     "line": 2,
+     "rect": [
+      66,
+      0,
+      420,
+      26
+     ],
+     "t0": 13.4,
+     "dur": 0.7
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "type": "thread",
+   "from": "d_treaty",
+   "to": "sugauli",
+   "t0": 11.2,
+   "dur": 0.8
+  },
+  {
+   "id": "n_paper",
+   "type": "news",
+   "x": -260,
+   "y": 190,
+   "z": 0.1,
+   "w": 470,
+   "h": 430,
+   "rot": -0.04,
+   "t0": 14.2,
+   "enter": "left",
+   "masthead": "The Calcutta Courier",
+   "date": "March 1816",
+   "headline": [
+    "Peace with",
+    "Nepal"
+   ],
+   "sub": [
+    "The hill army is to be recruited",
+    "into the Company's service."
+   ],
+   "marks": [
+    {
+     "kind": "stamp",
+     "text": "RECRUIT",
+     "rect": [
+      130,
+      260,
+      210,
+      70
+     ],
+     "t0": 16.2
+    }
+   ]
+  }
+ ],
+ "overlays": [
+  {
+   "type": "year",
+   "text": "1814",
+   "sub": "Anglo-Nepalese War",
+   "t0": 2.6,
+   "t1": 4.6
+  },
+  {
+   "type": "statement",
+   "t0": 18.6,
+   "t1": 22.4,
+   "lines": [
+    {
+     "text": "DON'T DEFEAT THEM.",
+     "style": "mono",
+     "t0": 18.7,
+     "strike": {
+      "from": 6,
+      "to": 17,
+      "t0": 19.9
+     },
+     "dimAt": 20.2
+    },
+    {
+     "text": "RECRUIT THEM.",
+     "style": "serif",
+     "t0": 20.3,
+     "size": 104,
+     "redTail": true
+    }
+   ]
+  },
+  {
+   "type": "counter",
+   "label": "Years of Gurkha service",
+   "from": 0,
+   "to": 210,
+   "t0": 22.6,
+   "t1": 29.5,
+   "x": 90,
+   "y": 150,
+   "ease": "out",
+   "cover": true
+  },
+  {
+   "type": "halftone",
+   "src": "assets/soldier_standin.jpg",
+   "x": 1060,
+   "y": 230,
+   "w": 560,
+   "h": 660,
+   "cell": 10,
+   "t0": 23.0,
+   "t1": 29.6,
+   "mark": [
+    250,
+    140
+   ]
+  },
+  {
+   "type": "stream",
+   "t0": 23.4,
+   "t1": 29.6,
+   "grow": 4,
+   "count": 1600,
+   "curve": [
+    [
+     160,
+     900
+    ],
+    [
+     420,
+     860
+    ],
+    [
+     700,
+     760
+    ],
+    [
+     960,
+     640
+    ]
+   ],
+   "target": [
+    1010,
+    600
+   ],
+   "axis": true
+  }
+ ],
+ "leaks": [
+  {
+   "t": 18.0,
+   "dur": 1.4
+  }
+ ]
+}

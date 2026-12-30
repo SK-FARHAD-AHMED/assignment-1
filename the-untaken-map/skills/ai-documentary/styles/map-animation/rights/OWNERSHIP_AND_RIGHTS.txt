@@ -1,0 +1,22 @@
+PIXEL LESSONS MAP ANIMATION: RIGHTS NOTICE
+==========================================
+
+Copyright (c) 2026 Pixel Lessons. The skill's instructions, rendering
+engine, scripts, scene format, presets, designs, examples and
+documentation are licensed under the Pixel Lessons Free Skill License
+(LICENSE.txt in the skill folder). Keep this folder with every copy.
+
+THIRD-PARTY COMPONENTS (not owned by Pixel Lessons)
+   - Poppins font files (assets/fonts/) by Indian Type Foundry, under the
+     SIL Open Font License 1.1. They may be redistributed with the skill
+     under that licence, but not sold on their own.
+   - engine/geo.js bundles Natural Earth boundaries (public domain) as
+     packaged by world-atlas and us-atlas (ISC licence), and
+     topojson-client (ISC licence). Their licence texts are in this folder.
+   - Playwright, Chromium, ffmpeg and faster-whisper are separate tools,
+     installed by the user under their own licences. They are not included.
+
+STYLE REFERENCE
+   The visual language was developed by studying the general style of
+   published map explainer videos. The skill contains no footage, frames,
+   artwork or audio from those videos. Every graphic is drawn by code.

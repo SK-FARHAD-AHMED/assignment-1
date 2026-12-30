@@ -13,3 +13,4 @@ shapely>=2.0
 faster-whisper>=1.0
 skia-python>=87       # moving-border maps (complete-history-studio)
 soundfile>=0.12
+opencv-python-headless>=4.8   # vintage silent-film scenes

@@ -1,0 +1,67 @@
+Pixel Lessons Free Skill License, version 1.0
+
+Copyright (c) 2026 Pixel Lessons (youtube.com/@Pixel_lessons). All rights
+reserved, except for the permissions granted below.
+
+In this license, "the Skill" means this skill or plugin as published by
+Pixel Lessons: its instructions (SKILL.md and STYLE.md files), reference
+guides, rendering engines, scripts, scene formats, presets, character and
+set designs, examples and documentation, in whole or in any substantial
+part.
+
+1. What you can do
+
+   a. Use it. You may install and use the Skill free of charge, for
+      personal or commercial projects.
+
+   b. Keep what you make. Videos, images, audio and other output you
+      create with the Skill belong to you. You may publish, monetise and
+      sell them. You do not have to pay or credit Pixel Lessons, although
+      a mention is always appreciated.
+
+   c. Change it for yourself. You may modify the Skill for your own use,
+      or for use inside your own team or company.
+
+   d. Pass it on for free. You may give unmodified copies of the Skill to
+      other people, as long as you charge nothing and keep this license
+      and the copyright notice with every copy.
+
+2. What you cannot do
+
+   a. Sell it. You may not sell, rent or license the Skill for a fee, or
+      charge for access to it, on its own or inside a bundle, course,
+      template pack, marketplace listing, membership or subscription.
+
+   b. Rebrand it. You may not share a modified, renamed or rebranded
+      version of the Skill, or a product built mainly from its code or
+      instructions, without written permission from Pixel Lessons.
+
+   c. Remove notices. You may not remove or change this license, the
+      copyright notice, or the third-party notices that come with the
+      Skill.
+
+   Charging clients for videos that you make with the Skill is allowed.
+   What this section forbids is selling or repackaging the Skill itself.
+
+3. Third-party components
+
+   Some parts of the Skill are not owned by Pixel Lessons: fonts, map
+   data, and software that is downloaded when you install the Skill
+   (listed in THIRD-PARTY-NOTICES.md). They keep their own licenses,
+   which are included with the Skill. This license does not change them.
+
+4. No warranty
+
+   THE SKILL IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+   PIXEL LESSONS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+   WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT
+   OF OR IN CONNECTION WITH THE SKILL OR ITS USE.
+
+5. Ending
+
+   These permissions end automatically if you break section 2. Otherwise
+   they last as long as you follow this license.
+
+Questions or permission requests: Pixel Lessons, youtube.com/@Pixel_lessons

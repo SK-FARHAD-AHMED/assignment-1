@@ -1,0 +1,11 @@
+{
+  "name": "pixel-lessons-documentary",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node dependencies for the Map, Vox and 3D styles of the Pixel Lessons Documentary skill (see LICENSE.txt)",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "dependencies": {
+    "playwright": "^1.47.0",
+    "three": "0.160.0"
+  }
+}

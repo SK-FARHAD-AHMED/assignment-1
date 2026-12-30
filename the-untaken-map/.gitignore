@@ -10,3 +10,4 @@ __pycache__/
 *.pyc
 .venv/
 logs/
+node_modules/
