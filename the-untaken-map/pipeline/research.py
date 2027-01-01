@@ -67,6 +67,20 @@ def find_topics(count: int = 10, focus: str = "") -> list[dict]:
         mine = read_json(DATA / "my_videos.json", [])
         log(f"Could not read your channel ({e}) - using the last saved list ({len(mine)} videos).")
     used = list(dict.fromkeys(mine + used))
+    try:
+        from .youtube import my_video_stats
+        stats = my_video_stats()
+        write_json(DATA / "my_video_stats.json", stats)
+    except (Exception, SystemExit):
+        stats = read_json(DATA / "my_video_stats.json", [])
+    results = ""
+    if len(stats) >= 4:
+        top, bottom = stats[:6], stats[-5:]
+        results = ("WHAT WORKS ON OUR OWN CHANNEL (views per day since upload). Lean strongly toward the\n"
+                   "patterns of the TOP videos - the same kind of great powers, famous leaders, famous places\n"
+                   "and question shape - and away from the patterns of the BOTTOM ones:\n"
+                   "TOP:\n" + "\n".join(f"- {x['title']} ({x['per_day']}/day, {x['views']} views)" for x in top)
+                   + "\nBOTTOM:\n" + "\n".join(f"- {x['title']} ({x['per_day']}/day)" for x in bottom) + "\n")
     log("Checking competitor channels...")
     comp = competitors.load(fresh=True)
 
@@ -84,6 +98,13 @@ Look for:
   r/history) and in news.
 
 {competitors.prompt_block(comp)}
+
+{results}
+WHAT GETS CLICKS (from our analytics): a world-famous power (USA, China, Russia/USSR, Japan,
+Britain, Germany, France, Ottoman Empire...) and a famous leader whose face people know (Mao,
+Stalin, Hitler, Churchill, Truman, Napoleon...) versus a specific place people have heard of
+(Taiwan, Australia, Turkey, Greenland, Canada...). Small or obscure players get few clicks
+even when the story is good - prefer the big names.
 
 ALREADY ON OUR CHANNEL OR ALREADY PROPOSED - never suggest these stories again, not even with a
 different title or angle (e.g. if "Why the US never bought Greenland" is listed, no Greenland-purchase
@@ -103,11 +124,14 @@ answer, the key sources you found, and why viewers would click.""",
 From these research notes, pick the best {count} video ideas and fill in the fields.
 Be a harsh judge: only include ideas that truly deserve 8/10 or more. Fewer ideas is fine.
 
-Title rules: under 70 characters, curiosity without clickbait lies, a clear
+{results}
+Title rules: under 60 characters with both famous names in the first 40, curiosity without
+clickbait lies, a clear
 "why/how" question, names a real place/person. Formulas that work:
 "The Real Reason X Never Took Y", "Why X Stopped at Y", "The Invasion of X That Was Cancelled",
 "The Map X Drew for Y - and Why It Was Never Used". Vary them.
-Score 1-10 = click appeal x story strength x source quality.
+Score 1-10 = click appeal x story strength x source quality. Click appeal needs a world-famous
+power AND a recognisable leader face AND a place viewers know; lower the score if any is missing.
 
 NEVER pick a story that is already covered here (same story = repeat, even with another title):
 {chr(10).join('- ' + t for t in used) or '- none yet'}

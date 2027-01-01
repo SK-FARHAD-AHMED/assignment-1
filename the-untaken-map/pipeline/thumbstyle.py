@@ -25,11 +25,11 @@ LINE2_COLORS = {"white": (255, 255, 255), "yellow": (255, 224, 64), "red": (232,
 
 # The master prompt. {fields} are filled per video. Under 600 characters once filled.
 MASTER = ("Epic illustrated 3D relief map of {region}: parchment-gold land with tiny trees and "
-          "mountains, dark textured navy-blue sea. {highlight} glows fiery crimson with a bright "
-          "glowing outline; one bold red curved arrow {arrow}. Only these small serif map labels: "
-          "{labels}. Right side: black-and-white chest-up portrait of {leader} in front of a big "
-          "grungy red circle. Dark grunge torn-paper edges, dramatic high contrast. Bottom-left "
-          "third empty. Absolutely no text, letters or numbers anywhere except the map labels.")
+          "mountains, dark navy sea. {highlight} glows fiery crimson with a bright outline; one bold "
+          "red curved arrow {arrow}. Only these small serif map labels: {labels}. Right side: large "
+          "black-and-white close-up portrait of {leader}, intense expression, before a grungy red "
+          "circle. Dark grunge torn-paper edges, high contrast. Bottom-left third empty. No text, "
+          "letters or numbers anywhere except the map labels.")
 
 SPEC_SCHEMA = {
     "type": "object",
@@ -55,11 +55,14 @@ SPEC_RULES = """Plan the thumbnail in the channel's fixed style.
 - arrow: where the red arrow points, e.g. "from Florida toward Guantanamo".
 - labels: 2-5 place names in CAPITALS to print on the map (short).
 - leader: the one historical leader most tied to the story, by full name and era,
-  e.g. "Fidel Castro in the 1960s". Choose someone with famous public photos.
-- text_options: 3 options. line1 starts with WHY (or THE / HOW) and line2 finishes the thought,
-  together 3-6 words, max 14 characters per line, punchy and honest, NOT the video title word
-  for word, e.g. WHY GITMO / STAYED AMERICAN, WHY CUBA / NEVER STRUCK. line2_color: yellow or
-  red for a surprising word, else white."""
+  e.g. "Fidel Castro in the 1960s". Must be a face most viewers recognise instantly (Mao, Stalin,
+  Churchill, Truman, Hitler, Napoleon, Castro...), with famous public photos.
+- text_options: 3 options, SHORT like our best thumbnails ("HE STOPPED", "HE NEVER CAME",
+  "NEVER TAKEN", "WHY NOT GREENLAND?"). 2-4 words in total, max 12 characters per line; line1 may
+  be "" when the whole text fits on one line. It must add mystery to the title, never repeat it.
+  Option 1: a 2-word punch about the leader (HE STOPPED, HE BLINKED, HE REFUSED). Option 2: the
+  place + a twist (NEVER TAKEN, SO CLOSE). Option 3: a short question (WHY NOT CUBA?).
+  line2_color: yellow or red for the surprising word, else white."""
 
 
 def prompt(spec: dict) -> str:
@@ -128,7 +131,8 @@ def add_text(art: Image.Image, line1: str, line2: str, color2: str = "white",
         ImageDraw.Draw(shadow).rectangle([bx + 8, y + 8, bx + bw + 8, y + bh + 8], fill=(0, 0, 0, 170))
         img.paste(shadow, (0, 0), shadow.filter(ImageFilter.GaussianBlur(6)))
         d.rectangle([bx, y, bx + bw, y + bh], fill=BANNER)
-        col = (255, 255, 255) if i == 0 else LINE2_COLORS.get(color2, (255, 255, 255))
+        last = i == len(lines) - 1 and (len(lines) > 1 or not line1.strip())
+        col = LINE2_COLORS.get(color2, (255, 255, 255)) if last else (255, 255, 255)
         d.text((bx + pad_x - x0, y + pad_y - top), t, font=f, fill=col,
                stroke_width=max(3, size // 30), stroke_fill=(0, 0, 0))
         y += bh + gap

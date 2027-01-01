@@ -87,6 +87,35 @@ def my_video_titles(limit: int = 500) -> list[str]:
     return titles
 
 
+def my_video_stats(limit: int = 200) -> list[dict]:
+    """Views of every public video on YOUR channel, with views per day since it was published."""
+    yt = service()
+    items = yt.channels().list(part="contentDetails", mine=True).execute().get("items", [])
+    if not items:
+        return []
+    uploads = items[0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    ids, page = [], None
+    while len(ids) < limit:
+        resp = yt.playlistItems().list(part="contentDetails", playlistId=uploads, maxResults=50,
+                                       pageToken=page).execute()
+        ids += [i["contentDetails"]["videoId"] for i in resp.get("items", [])]
+        page = resp.get("nextPageToken")
+        if not page:
+            break
+    out, now = [], dt.datetime.now(dt.timezone.utc)
+    for k in range(0, len(ids), 50):
+        resp = yt.videos().list(part="snippet,statistics,status", id=",".join(ids[k:k + 50])).execute()
+        for v in resp.get("items", []):
+            if v["status"].get("privacyStatus") != "public":
+                continue
+            pub = dt.datetime.fromisoformat(v["snippet"]["publishedAt"].replace("Z", "+00:00"))
+            days = max(1.0, (now - pub).total_seconds() / 86400)
+            views = int(v["statistics"].get("viewCount", 0))
+            out.append({"title": v["snippet"]["title"], "views": views, "days": round(days),
+                        "per_day": round(views / days, 1)})
+    return sorted(out, key=lambda x: -x["per_day"])
+
+
 def next_slot() -> dt.datetime:
     """Next free daily publishing time (default 3 PM New York), one video per day."""
     yt_cfg = config().get("youtube", {})
